@@ -1,0 +1,7 @@
+node_modules/
+.env
+.DS_Store
+*.log
+# USDA raw data is large, keep it out of git
+data/
+*.csv

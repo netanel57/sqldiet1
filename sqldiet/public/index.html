@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQLdiet · תזונה אישית</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">S</span><span class="en">SQLdiet</span></a>
+      <nav><a class="btn btn-ghost" href="/login">התחברות</a></nav>
+    </header>
+
+    <section class="hero hero-split">
+      <div class="hero-copy">
+      <h1>תזונה שמתאימה <em>בדיוק לך</em></h1>
+      <p class="lead">
+        עונים על כמה שאלות קצרות, ומקבלים יעד יומי של קלוריות וחלבון לפי הגוף, רמת הפעילות והמטרה שלך.
+        משם אפשר לחפש מוצרים אמיתיים, לתעד ארוחות ולראות איך היום שלך מתקדם.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/register">מתחילים עכשיו</a>
+        <a class="btn btn-ghost" href="/login">יש לי כבר חשבון</a>
+      </div>
+      <div class="stats">
+        <div><b>466,727</b>מוצרי מזון</div>
+        <div><b>9</b>ערכים תזונתיים לכל מוצר</div>
+        <div><b>3</b>מטרות: חיטוב, מסה ושמירה</div>
+      </div>
+    </div>
+      <div class="card preview" aria-hidden="true">
+        <div class="preview-head"><b>היום שלך</b><span class="pill">חיטוב</span></div>
+        <div class="today">
+          <div class="ring small">
+            <svg viewBox="0 0 120 120">
+              <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="10"></circle>
+              <circle class="bar" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="326.73" stroke-dashoffset="264.65"></circle>
+            </svg>
+            <div class="center"><b>1,620</b><small>נשארו</small></div>
+          </div>
+          <div style="flex:1">
+            <div class="macro"><div class="label"><span>חלבון</span><span>42 מתוך 150 ג'</span></div><div class="meter"><i style="width:28%"></i></div></div>
+            <div class="macro"><div class="label"><span>נתרן</span><span>640 מתוך 2,300 מ"ג</span></div><div class="meter"><i style="width:28%;background:var(--orange)"></i></div></div>
+          </div>
+        </div>
+        <div class="preview-meal"><span>ארוחת בוקר</span><span>יוגורט יווני 0% · דגני בוקר</span></div>
+      </div>
+    </section>
+
+    <section class="features">
+      <article class="feature">
+        <div class="num">01</div>
+        <h3>יעד אישי</h3>
+        <p>חישוב BMR ו-TDEE לפי הנתונים שלך, והתאמה למטרה שבחרת.</p>
+      </article>
+      <article class="feature">
+        <div class="num">02</div>
+        <h3>רק מה שמותר לך</h3>
+        <p>אלרגיות, סגנון תזונה ומזונות שלא אוהבים מסוננים מכל חיפוש והצעה.</p>
+      </article>
+      <article class="feature">
+        <div class="num">03</div>
+        <h3>מעקב יומי</h3>
+        <p>יומן ארוחות, הצעות לפי מה שנשאר מהיעד, וסיכום שבועי.</p>
+      </article>
+    </section>
+  </div>
+</body>
+</html>

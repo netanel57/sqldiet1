@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>היום שלי · SQLdiet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="/dashboard"><span class="brand-mark">S</span><span class="en">SQLdiet</span></a>
+      <nav><button class="btn btn-ghost" id="logout">יציאה</button></nav>
+    </header>
+
+    <div id="loading" class="loading">טוענים את הנתונים שלך...</div>
+
+    <main id="dash" hidden>
+      <div class="dash-head">
+        <div>
+          <h1 id="hello"></h1>
+          <p id="dateLine"></p>
+        </div>
+        <span class="pill" id="goalPill"></span>
+      </div>
+
+      <div class="grid grid-main">
+        <section class="card">
+          <h2>היום</h2>
+          <div class="today">
+            <div class="ring">
+              <svg viewBox="0 0 120 120">
+                <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="10"></circle>
+                <circle class="bar" id="ringBar" cx="60" cy="60" r="52" fill="none" stroke-width="10"
+                        stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle>
+              </svg>
+              <div class="center">
+                <b id="kcalLeft"></b>
+                <small>קלוריות נשארו</small>
+              </div>
+            </div>
+            <div class="today-text" style="flex:1">
+              <h3 id="todayTitle"></h3>
+              <p>עוד לא תיעדת ארוחות היום.</p>
+              <div class="macro">
+                <div class="label"><span>חלבון</span><span id="proteinLine"></span></div>
+                <div class="meter"><i id="proteinBar"></i></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>איך חישבנו את היעד שלך</h2>
+          <div class="calc">
+            <div class="box"><small>BMR</small><b id="bmr"></b></div>
+            <span class="op">×</span>
+            <div class="box"><small>מקדם פעילות</small><b id="factor"></b></div>
+            <span class="op">=</span>
+            <div class="box"><small>TDEE</small><b id="tdee"></b></div>
+          </div>
+          <div class="calc" style="margin-top:10px">
+            <div class="box"><small>TDEE</small><b id="tdee2"></b></div>
+            <span class="op" id="adjOp"></span>
+            <div class="box"><small id="adjLabel"></small><b id="adj"></b></div>
+            <span class="op">=</span>
+            <div class="box goal"><small>יעד יומי</small><b id="target"></b></div>
+          </div>
+          <p class="hint" style="margin:14px 0 0">
+            ה-BMR הוא מה שהגוף שורף במנוחה, לפי נוסחת Mifflin-St Jeor.
+            ה-TDEE הוא ההוצאה היומית בפועל, אחרי שמכפילים ברמת הפעילות.
+          </p>
+        </section>
+      </div>
+
+      <div class="grid grid-4" style="margin-top:16px">
+        <section class="card stat"><span class="k">יעד קלוריות</span><span class="v" id="sKcal"></span><span class="d">ליום</span></section>
+        <section class="card stat"><span class="k">יעד חלבון</span><span class="v" id="sProtein"></span><span class="d" id="sProteinD"></span></section>
+        <section class="card stat"><span class="k">משקל נוכחי</span><span class="v" id="sWeight"></span><span class="d" id="sBmi"></span></section>
+        <section class="card stat"><span class="k">רמת פעילות</span><span class="v" id="sActivity" style="font-size:1.25rem"></span><span class="d" id="sActivityD"></span></section>
+      </div>
+
+      <div class="grid grid-main" style="margin-top:16px">
+        <section class="card">
+          <h2>הפרופיל שלך</h2>
+          <div class="facts">
+            <div><span>גיל</span><b id="fAge"></b></div>
+            <div><span>גובה</span><b id="fHeight"></b></div>
+            <div><span>מגדר</span><b id="fGender"></b></div>
+          </div>
+          <div class="group-label section-gap">לא נכנס לצלחת</div>
+          <div class="chips" id="avoid" style="margin-top:8px"></div>
+        </section>
+
+        <section class="card soon">
+          <div>
+            <h2 style="margin:0">יומן הארוחות</h2>
+            <p>חיפוש מוצרים, הוספה לארוחות והצעות לפי מה שנשאר מהיעד.</p>
+          </div>
+          <span class="pill muted">בקרוב</span>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

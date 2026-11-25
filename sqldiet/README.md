@@ -1,0 +1,51 @@
+# SQLdiet
+
+אפליקציית תזונה אישית מעל מסד נתונים MySQL. המשתמש עונה על שאלון קצר ומקבל יעד יומי של קלוריות וחלבון, שמחושב ב-SQL מתוך הנתונים שלו.
+
+## מה צריך
+- Node.js 18 ומעלה
+- MySQL 8 (גרסה 8.0.18 ומעלה, בשביל `EXPLAIN ANALYZE`)
+
+## התקנה
+
+1. יצירת המסד, הטבלאות, נתוני העזר וה-VIEWs:
+   ```bash
+   mysql -u root -p < sql/01_schema.sql
+   mysql -u root -p < sql/02_lookups.sql
+   mysql -u root -p < sql/03_views.sql
+   ```
+2. יצירת משתמש למסד:
+   ```sql
+   CREATE USER 'sqldiet'@'localhost' IDENTIFIED BY 'your-password';
+   GRANT ALL ON sqldiet.* TO 'sqldiet'@'localhost';
+   ```
+3. העתקת `.env.example` ל-`.env` ועדכון הסיסמה.
+4. התקנה והרצה:
+   ```bash
+   npm install
+   npm start
+   ```
+   האתר עולה ב-http://localhost:3000
+
+## מבנה הקוד
+
+```
+server.js                 נקודת הכניסה: Express, סשנים ונתיבים
+src/db.js                 מאגר חיבורים ופונקציה לטרנזקציות
+src/repositories/         כל שאילתות ה-SQL
+src/services/             הלוגיקה: בדיקת קלט, הרשמה, התחברות
+src/routes/               נקודות הקצה של ה-API
+src/middleware/           בדיקת התחברות וטיפול בשגיאות
+public/                   דפי HTML, עיצוב וקוד צד לקוח
+sql/                      סכמה, נתוני עזר ו-VIEWs
+```
+
+## API
+
+| מתודה | נתיב | מה עושה |
+|---|---|---|
+| POST | `/api/auth/register` | הרשמה. שומר משתמש, תגיות, מזונות לא אהובים ושקילה ראשונה בטרנזקציה אחת |
+| POST | `/api/auth/login` | התחברות |
+| POST | `/api/auth/logout` | יציאה |
+| GET | `/api/me` | פרופיל ויעד יומי, מתוך ה-VIEW `user_daily_target` |
+| GET | `/api/lookups/goals` | רשימת המטרות מהטבלה `goal` |

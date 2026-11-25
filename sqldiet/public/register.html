@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>הרשמה · SQLdiet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">S</span><span class="en">SQLdiet</span></a>
+      <nav><a class="btn btn-ghost" href="/login">התחברות</a></nav>
+    </header>
+
+    <main class="auth-wrap">
+      <form class="panel" id="wizard" novalidate>
+        <div class="steps" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="error-box" id="error" role="alert"></div>
+
+        <!-- step 1 -->
+        <section class="step active" data-step="1">
+          <div class="step-label">שלב 1 מתוך 4</div>
+          <h1>בואו נכיר</h1>
+          <p class="sub">פרטי החשבון שלך</p>
+          <div class="field">
+            <label for="name">שם</label>
+            <input type="text" id="name" name="name" maxlength="50" autocomplete="given-name" required>
+          </div>
+          <div class="field">
+            <label for="email">מייל</label>
+            <input type="email" id="email" name="email" class="ltr" maxlength="100" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="password">סיסמה</label>
+            <input type="password" id="password" name="password" class="ltr" minlength="8" autocomplete="new-password" required>
+            <span class="hint">לפחות 8 תווים</span>
+          </div>
+        </section>
+
+        <!-- step 2 -->
+        <section class="step" data-step="2">
+          <div class="step-label">שלב 2 מתוך 4</div>
+          <h1>הגוף שלך</h1>
+          <p class="sub">הנתונים האלה משמשים לחישוב ההוצאה האנרגטית היומית</p>
+          <div class="group-label">מגדר</div>
+          <div class="choices cols-2" style="margin:6px 0 16px">
+            <label class="choice"><input type="radio" name="gender" value="male"><span class="title">גבר</span></label>
+            <label class="choice"><input type="radio" name="gender" value="female"><span class="title">אישה</span></label>
+          </div>
+          <div class="field">
+            <label for="birthDate">תאריך לידה</label>
+            <input type="date" id="birthDate" name="birthDate" required>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="heightCm">גובה (ס"מ)</label>
+              <input type="number" id="heightCm" name="heightCm" min="120" max="230" step="0.5" inputmode="decimal" required>
+            </div>
+            <div class="field">
+              <label for="weightKg">משקל (ק"ג)</label>
+              <input type="number" id="weightKg" name="weightKg" min="35" max="250" step="0.1" inputmode="decimal" required>
+            </div>
+          </div>
+        </section>
+
+        <!-- step 3 -->
+        <section class="step" data-step="3">
+          <div class="step-label">שלב 3 מתוך 4</div>
+          <h1>מה המטרה?</h1>
+          <p class="sub">לפי המטרה נקבע כמה קלוריות וחלבון כדאי לך לאכול ביום</p>
+          <div class="choices cols-3" id="goals"></div>
+
+          <div class="group-label section-gap">כמה את/ה פעיל/ה ביום-יום?</div>
+          <div class="choices" style="margin-top:8px">
+            <label class="choice"><input type="radio" name="activityFactor" value="1.2"><span class="title">יושבני</span><span class="desc">עבודה משרדית, כמעט בלי אימונים</span></label>
+            <label class="choice"><input type="radio" name="activityFactor" value="1.375"><span class="title">פעילות קלה</span><span class="desc">אימון קל 1 עד 3 פעמים בשבוע</span></label>
+            <label class="choice"><input type="radio" name="activityFactor" value="1.55"><span class="title">פעילות בינונית</span><span class="desc">אימון 3 עד 5 פעמים בשבוע</span></label>
+            <label class="choice"><input type="radio" name="activityFactor" value="1.725"><span class="title">פעיל מאוד</span><span class="desc">אימון קשה 6 עד 7 פעמים בשבוע</span></label>
+            <label class="choice"><input type="radio" name="activityFactor" value="1.9"><span class="title">פעיל במיוחד</span><span class="desc">עבודה פיזית או אימונים פעמיים ביום</span></label>
+          </div>
+        </section>
+
+        <!-- step 4 -->
+        <section class="step" data-step="4">
+          <div class="step-label">שלב 4 מתוך 4</div>
+          <h1>מה לא נכנס לצלחת</h1>
+          <p class="sub">מוצרים שלא מתאימים לך לא יופיעו בחיפוש ובהצעות</p>
+
+          <div class="group-label">סגנון תזונה</div>
+          <div class="choices cols-2" style="margin:8px 0 0">
+            <label class="choice"><input type="radio" name="diet" value="none" checked><span class="title">הכול</span><span class="desc">בלי הגבלה</span></label>
+            <label class="choice"><input type="radio" name="diet" value="pescatarian"><span class="title">פסקטריאני</span><span class="desc">בלי בשר, כן דגים</span></label>
+            <label class="choice"><input type="radio" name="diet" value="vegetarian"><span class="title">צמחוני</span><span class="desc">בלי בשר ודגים</span></label>
+            <label class="choice"><input type="radio" name="diet" value="vegan"><span class="title">טבעוני</span><span class="desc">בלי מוצרים מן החי</span></label>
+          </div>
+
+          <div class="group-label section-gap">אלרגיות ורגישויות</div>
+          <div class="chips" style="margin-top:8px">
+            <label class="chip"><input type="checkbox" name="allergies" value="milk">חלב</label>
+            <label class="chip"><input type="checkbox" name="allergies" value="gluten">גלוטן</label>
+            <label class="chip"><input type="checkbox" name="allergies" value="egg">ביצים</label>
+            <label class="chip"><input type="checkbox" name="allergies" value="nuts">אגוזים</label>
+            <label class="chip"><input type="checkbox" name="allergies" value="soy">סויה</label>
+            <label class="chip"><input type="checkbox" name="allergies" value="fish">דגים</label>
+          </div>
+
+          <div class="field section-gap">
+            <label for="dislikeInput">מזונות שלא אוהבים</label>
+            <input type="text" id="dislikeInput" class="ltr" maxlength="50" placeholder="TUNA">
+            <span class="hint">המוצרים במאגר כתובים באנגלית, אז כדאי לכתוב באנגלית. Enter מוסיף לרשימה.</span>
+            <div class="chips" id="dislikeList"></div>
+          </div>
+        </section>
+
+        <div class="wizard-nav">
+          <button type="button" class="btn btn-ghost" id="back">חזרה</button>
+          <button type="button" class="btn btn-primary" id="next">המשך</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/register.js"></script>
+</body>
+</html>
