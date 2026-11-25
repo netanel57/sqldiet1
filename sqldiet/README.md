@@ -36,6 +36,16 @@
    הסקריפט טוען את הקבצים לטבלאות זמניות, ומשם כל הניקוי וההמרה נעשים ב-SQL
    (`sql/04_import_staging.sql`, `sql/05_import_transform.sql`). צריך להריץ אותו על מסד ריק.
 
+## הרצה עם Docker (לפיתוח)
+
+```bash
+cp .env.example .env        # לעדכן סיסמאות
+docker compose up -d --build
+```
+עולים MySQL 8.4 (עם `local_infile` פעיל) והאתר ב-http://localhost:3000.
+בהפעלה הראשונה נוצרים הטבלאות, נתוני העזר וה-VIEWs. ייבוא נתוני USDA רץ מהמחשב עצמו עם `npm run import`.
+איפוס מלא של המסד: `docker compose down -v`.
+
 ## מבנה הקוד
 
 ```

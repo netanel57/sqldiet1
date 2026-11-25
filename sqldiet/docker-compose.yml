@@ -1,0 +1,42 @@
+# Local development: MySQL 8 + the app.
+#   docker compose up -d --build
+# On first start the db container runs 01_schema, 02_lookups and 03_views.
+# The USDA import runs from the host when the CSVs are available:
+#   npm run import -- /path/to/FoodData_Central_csv_folder
+# Credentials come from .env (copy .env.example).
+services:
+  db:
+    image: mysql:8.4
+    command: ["--local-infile=1"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-sqldiet}
+      MYSQL_USER: ${DB_USER:-sqldiet}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-sqldiet}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/02_lookups.sql:/docker-entrypoint-initdb.d/02_lookups.sql:ro
+      - ./sql/03_views.sql:/docker-entrypoint-initdb.d/03_views.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+    ports:
+      - "${PORT:-3000}:3000"
+
+volumes:
+  db_data:
