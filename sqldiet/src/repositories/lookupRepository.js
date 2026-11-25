@@ -10,6 +10,13 @@ async function getTags() {
   return db.query('SELECT tag_id, name FROM tag ORDER BY tag_id');
 }
 
+// The 9 nutrients we keep, with their daily limit (FDA Daily Values)
+async function getNutrients() {
+  return db.query(
+    'SELECT nutrient_id, name, unit, daily_limit, limit_type FROM nutrient ORDER BY nutrient_id'
+  );
+}
+
 async function getTagIdsByNames(names, conn = null) {
   if (names.length === 0) return [];
   const placeholders = names.map(() => '?').join(', ');
@@ -18,4 +25,4 @@ async function getTagIdsByNames(names, conn = null) {
   return rows.map((r) => r.tag_id);
 }
 
-module.exports = { getGoals, getTags, getTagIdsByNames };
+module.exports = { getGoals, getTags, getNutrients, getTagIdsByNames };

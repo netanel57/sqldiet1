@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/bento.css">
 </head>
 <body>
   <div class="container">
@@ -26,86 +27,104 @@
         <span class="pill" id="goalPill"></span>
       </div>
 
-      <div class="grid grid-main">
-        <section class="card">
-          <h2>היום</h2>
-          <div class="today">
-            <div class="ring">
-              <svg viewBox="0 0 120 120">
-                <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="10"></circle>
-                <circle class="bar" id="ringBar" cx="60" cy="60" r="52" fill="none" stroke-width="10"
-                        stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle>
-              </svg>
-              <div class="center">
-                <b id="kcalLeft"></b>
-                <small>קלוריות נשארו</small>
+      <div class="bento" id="bento" data-autohide>
+        <div class="bento__cell" data-c="2" data-r="2">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>היום</span><span id="todayDate"></span></div>
+              <div class="bento__visual">
+                <div class="bento__today">
+                  <div class="bento__ring">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                      <circle class="track" cx="60" cy="60" r="52" pathLength="1"></circle>
+                      <circle class="fill" id="ringFill" cx="60" cy="60" r="52" pathLength="1"></circle>
+                    </svg>
+                    <div class="bento__ring-center"><b id="kcalLeft"></b><small>קלוריות נשארו</small></div>
+                  </div>
+                  <div class="bento__meters" id="meters"></div>
+                </div>
+              </div>
+              <div class="bento__text">
+                <h2 class="bento__title" id="todayTitle"></h2>
+                <p class="bento__description">עוד לא תיעדת ארוחות היום. הגבולות לפי ערכי FDA.</p>
               </div>
             </div>
-            <div class="today-text" style="flex:1">
-              <h3 id="todayTitle"></h3>
-              <p>עוד לא תיעדת ארוחות היום.</p>
-              <div class="macro">
-                <div class="label"><span>חלבון</span><span id="proteinLine"></span></div>
-                <div class="meter"><i id="proteinBar"></i></div>
-              </div>
+          </section>
+        </div>
+
+        <div class="bento__cell" data-c="2">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>איך חישבנו את היעד</span><span class="en">Mifflin-St Jeor</span></div>
+              <div class="bento__visual"><div class="bento__formula" id="formula"></div></div>
+              <p class="bento__inputs" id="inputs"></p>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
-        <section class="card">
-          <h2>איך חישבנו את היעד שלך</h2>
-          <div class="calc">
-            <div class="box"><small>BMR</small><b id="bmr"></b></div>
-            <span class="op">×</span>
-            <div class="box"><small>מקדם פעילות</small><b id="factor"></b></div>
-            <span class="op">=</span>
-            <div class="box"><small>TDEE</small><b id="tdee"></b></div>
-          </div>
-          <div class="calc" style="margin-top:10px">
-            <div class="box"><small>TDEE</small><b id="tdee2"></b></div>
-            <span class="op" id="adjOp"></span>
-            <div class="box"><small id="adjLabel"></small><b id="adj"></b></div>
-            <span class="op">=</span>
-            <div class="box goal"><small>יעד יומי</small><b id="target"></b></div>
-          </div>
-          <p class="hint" style="margin:14px 0 0">
-            ה-BMR הוא מה שהגוף שורף במנוחה, לפי נוסחת Mifflin-St Jeor.
-            ה-TDEE הוא ההוצאה היומית בפועל, אחרי שמכפילים ברמת הפעילות.
-          </p>
-        </section>
-      </div>
+        <div class="bento__cell">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>יעד חלבון</span></div>
+              <div class="bento__figure">
+                <span class="bento__figure-value" id="proteinValue"></span><span class="bento__figure-unit">גרם</span>
+                <span class="bento__figure-note" id="proteinNote"></span>
+              </div>
+              <div class="bento__visual"><div class="bento__bars" id="proteinBars"></div></div>
+            </div>
+          </section>
+        </div>
 
-      <div class="grid grid-4" style="margin-top:16px">
-        <section class="card stat"><span class="k">יעד קלוריות</span><span class="v" id="sKcal"></span><span class="d">ליום</span></section>
-        <section class="card stat"><span class="k">יעד חלבון</span><span class="v" id="sProtein"></span><span class="d" id="sProteinD"></span></section>
-        <section class="card stat"><span class="k">משקל נוכחי</span><span class="v" id="sWeight"></span><span class="d" id="sBmi"></span></section>
-        <section class="card stat"><span class="k">רמת פעילות</span><span class="v" id="sActivity" style="font-size:1.25rem"></span><span class="d" id="sActivityD"></span></section>
-      </div>
+        <div class="bento__cell">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>משקל נוכחי</span></div>
+              <div class="bento__figure">
+                <span class="bento__figure-value" id="weightValue"></span><span class="bento__figure-unit">ק"ג</span>
+                <span class="bento__figure-note" id="bmiNote"></span>
+              </div>
+              <div class="bento__visual"><div class="bento__scale" id="bmiScale"></div></div>
+            </div>
+          </section>
+        </div>
 
-      <div class="grid grid-main" style="margin-top:16px">
-        <section class="card">
-          <h2>הפרופיל שלך</h2>
-          <div class="facts">
-            <div><span>גיל</span><b id="fAge"></b></div>
-            <div><span>גובה</span><b id="fHeight"></b></div>
-            <div><span>מגדר</span><b id="fGender"></b></div>
-          </div>
-          <div class="group-label section-gap">לא נכנס לצלחת</div>
-          <div class="chips" id="avoid" style="margin-top:8px"></div>
-        </section>
+        <div class="bento__cell">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>רמת פעילות</span><span class="en" id="activityFactor"></span></div>
+              <div class="bento__visual"><div class="bento__bars" id="activityBars"></div></div>
+              <div class="bento__text"><h2 class="bento__title" id="activityTitle"></h2></div>
+            </div>
+          </section>
+        </div>
 
-        <section class="card soon">
-          <div>
-            <h2 style="margin:0">יומן הארוחות</h2>
-            <p>חיפוש מוצרים, הוספה לארוחות והצעות לפי מה שנשאר מהיעד.</p>
-          </div>
-          <span class="pill muted">בקרוב</span>
-        </section>
+        <div class="bento__cell" data-c="2">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>לא נכנס לצלחת</span><span id="avoidCount"></span></div>
+              <div class="bento__visual">
+                <div class="bento__switches" id="switches"></div>
+              </div>
+              <div class="bento__dislikes" id="dislikes"></div>
+              <p class="bento__description">התגיות נגזרות מרשימת הרכיבים של כל מוצר. עם אלרגיה, תמיד לבדוק גם את התווית.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="bento__cell">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>יומן הארוחות</span><span class="pill muted">בקרוב</span></div>
+              <div class="bento__visual"><ul class="bento__slots bento__well" id="slots"></ul></div>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   </div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/bento.js"></script>
   <script src="/js/dashboard.js"></script>
 </body>
 </html>

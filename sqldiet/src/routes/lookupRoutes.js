@@ -12,4 +12,12 @@ router.get('/goals', async (req, res, next) => {
   }
 });
 
+router.get('/nutrients', async (req, res, next) => {
+  try {
+    res.json(await lookupRepo.getNutrients());
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

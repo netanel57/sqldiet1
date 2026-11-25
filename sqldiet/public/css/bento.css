@@ -1,0 +1,424 @@
+/* Bento grid: cards with a cursor spotlight, border glow, click wave and a staggered intro.
+   Behaviour lives in /js/bento.js. Colors follow the palette in style.css (navy + emerald). */
+
+.bento {
+  /* surface */
+  --mb-surface: linear-gradient(180deg, #132039 0%, #0e182b 100%);
+  --mb-edge: rgba(255, 255, 255, 0.06);
+  --mb-highlight: rgba(255, 255, 255, 0.05);
+  --mb-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.85), 0 8px 18px -12px rgba(0, 0, 0, 0.6);
+  --mb-tile: linear-gradient(180deg, #1d2d4c 0%, #16233d 100%);
+  --mb-tile-edge: rgba(255, 255, 255, 0.07);
+  --mb-tile-highlight: rgba(255, 255, 255, 0.1);
+  --mb-tile-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.7);
+  --mb-well: rgba(255, 255, 255, 0.025);
+  --mb-well-edge: rgba(255, 255, 255, 0.06);
+  /* ink */
+  --mb-ink: #e8eef7;
+  --mb-muted: rgba(232, 238, 247, 0.62);
+  --mb-faint: rgba(232, 238, 247, 0.3);
+  --mb-line: rgba(232, 238, 247, 0.1);
+  --mb-focus: rgba(52, 211, 153, 0.6);
+  /* glow = the light that follows the cursor, accent = data marks */
+  --mb-glow-rgb: 210, 245, 230;
+  --mb-accent-rgb: 52, 211, 153;
+  --mb-accent-ink: #052e22;
+  --mb-warn-rgb: 245, 165, 36;
+  --mb-glow-alpha: 0.85;
+  --mb-spot-alpha: 0.07;
+  /* geometry (columns 4, rowHeight 200, gap 12, radius 20, spotlightRadius 300) */
+  --mb-radius: 20px;
+  --mb-inner-radius: 10px;
+  --mb-pad: 17px;
+  --mb-spot-size: 300px;
+  --mb-border-size: 225px;
+  --mb-knob: 10px;
+  --mb-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 200px;
+  grid-auto-flow: row dense;
+  gap: 12px;
+  width: 100%;
+  color: var(--mb-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+[dir='rtl'] .bento { --mb-knob: -10px; }
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .bento {
+    --mb-spring: linear(0, 0.0603, 0.2033, 0.3821, 0.5633, 0.7258, 0.8584, 0.9574, 1.0242, 1.0634, 1.0809,
+      1.0828, 1.0747, 1.0613, 1.046, 1.0313, 1.0186, 1.0085, 1.0012, 0.9965, 0.994, 0.9931, 0.9933, 0.9941,
+      0.9953, 0.9966, 0.9978, 0.9988, 1);
+  }
+}
+
+/* ---------- cells & cards ---------- */
+.bento__cell {
+  --mb-delay: 0ms;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.bento__cell[data-c='2'] { grid-column: span 2; }
+.bento__cell[data-r='2'] { grid-row: span 2; }
+
+.bento[data-intro] .bento__cell {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.97);
+}
+.bento[data-intro] .bento__cell[data-state='in'] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--mb-delay),
+    transform 760ms var(--mb-spring) var(--mb-delay);
+}
+
+.bento__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--mb-radius);
+  background: var(--mb-surface);
+  box-shadow: var(--mb-shadow);
+  color: var(--mb-ink);
+  text-decoration: none;
+  isolation: isolate;
+  outline: none;
+  transform: scale(var(--mb-press, 1));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bento__card[href], .bento__card[data-clickable] { cursor: pointer; }
+.bento__card:hover { text-decoration: none; }
+.bento__card:focus-visible { box-shadow: var(--mb-shadow), 0 0 0 2px var(--mb-focus); }
+
+.bento__light {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: radial-gradient(
+    var(--mb-spot-size) circle at var(--mb-x, -999px) var(--mb-y, -999px),
+    rgba(var(--mb-glow-rgb), calc(var(--mb-spot-alpha) * var(--mb-hot, 0))) 0%,
+    rgba(var(--mb-glow-rgb), calc(var(--mb-spot-alpha) * var(--mb-hot, 0) * 0.837)) 30%,
+    rgba(var(--mb-glow-rgb), calc(var(--mb-spot-alpha) * var(--mb-hot, 0) * 0.317)) 60%,
+    rgba(var(--mb-glow-rgb), calc(var(--mb-spot-alpha) * var(--mb-hot, 0) * 0.009)) 90%,
+    rgba(var(--mb-glow-rgb), 0) 100%
+  );
+  pointer-events: none;
+}
+
+.bento__rim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--mb-edge), inset 0 1px 0 var(--mb-highlight);
+  pointer-events: none;
+}
+
+.bento__border {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  padding: 1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      var(--mb-border-size) circle at var(--mb-x, -999px) var(--mb-y, -999px),
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-near, 0))) 0%,
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-near, 0) * 0.837)) 30%,
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-near, 0) * 0.317)) 60%,
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-near, 0) * 0.009)) 90%,
+      rgba(var(--mb-glow-rgb), 0) 100%
+    ),
+    radial-gradient(
+      circle at var(--mb-wx, -999px) var(--mb-wy, -999px),
+      rgba(var(--mb-glow-rgb), 0) calc(var(--mb-wr, 0px) - 110px),
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-wa, 0) * 0.1)) calc(var(--mb-wr, 0px) - 80px),
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-wa, 0) * 0.32)) calc(var(--mb-wr, 0px) - 52px),
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-wa, 0) * 0.68)) calc(var(--mb-wr, 0px) - 28px),
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-wa, 0) * 0.94)) calc(var(--mb-wr, 0px) - 10px),
+      rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-wa, 0))) calc(var(--mb-wr, 0px) - 3px),
+      rgba(var(--mb-glow-rgb), 0) var(--mb-wr, 0px)
+    );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* ---------- content ---------- */
+.bento__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: var(--mb-pad);
+}
+
+.bento__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--mb-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.bento__header .pill { font-size: 11.5px; padding: 1px 9px; }
+
+.bento__visual {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.bento__text { display: flex; flex-direction: column; gap: 3px; margin-top: auto; }
+.bento__title { margin: 0; color: var(--mb-ink); font-size: 15px; font-weight: 600; line-height: 20px; }
+.bento__description { margin: 0; color: var(--mb-muted); font-size: 13px; line-height: 1.45; }
+
+.bento[data-autohide] .bento__title,
+.bento[data-autohide] .bento__description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+.bento[data-autohide] .bento__title { -webkit-line-clamp: 1; line-clamp: 1; }
+.bento[data-autohide] .bento__description { -webkit-line-clamp: 2; line-clamp: 2; }
+
+.bento__well {
+  position: relative;
+  border-radius: var(--mb-inner-radius);
+  background: var(--mb-well);
+  box-shadow: inset 0 0 0 1px var(--mb-well-edge);
+}
+
+.bento__tile {
+  position: relative;
+  border-radius: var(--mb-inner-radius);
+  background: var(--mb-tile);
+  box-shadow: var(--mb-tile-shadow);
+}
+.bento__tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--mb-tile-edge), inset 0 1px 0 var(--mb-tile-highlight);
+  pointer-events: none;
+}
+
+/* big number + small note */
+.bento__figure { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.bento__figure-value {
+  color: var(--mb-ink);
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.bento__figure-unit { color: var(--mb-muted); font-size: 14px; font-weight: 500; }
+.bento__figure-note { color: var(--mb-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* ---------- today: ring + meters ---------- */
+.bento__today { display: flex; flex: 1; align-items: center; gap: 22px; min-height: 0; }
+.bento__ring { position: relative; flex: none; width: min(180px, 70cqh); aspect-ratio: 1; }
+.bento__ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.bento__ring circle { fill: none; stroke-width: 9; }
+.bento__ring .track { stroke: var(--mb-line); }
+.bento__ring .fill { stroke: rgb(var(--mb-accent-rgb)); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: var(--off, 1); }
+.bento__ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.bento__ring-center b { font-size: 34px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.bento__ring-center small { margin-top: 4px; color: var(--mb-muted); font-size: 12.5px; }
+
+.bento__meters { display: flex; flex: 1; flex-direction: column; gap: 7px; min-width: 0; }
+.bento__meter-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 13px; }
+.bento__meter-label span:last-child { color: var(--mb-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bento__meter { height: 6px; overflow: hidden; border-radius: 3px; background: var(--mb-line); }
+.bento__meter i {
+  display: block;
+  width: calc(var(--v, 0) * 100%);
+  height: 100%;
+  border-radius: 3px;
+  background: rgb(var(--mb-accent-rgb));
+  transform-origin: right;
+}
+.bento__meter[data-kind='max'] i { background: rgb(var(--mb-warn-rgb)); }
+.bento__meters-head { color: var(--mb-faint); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; }
+
+/* ---------- formula: BMR x factor = TDEE + goal = target ---------- */
+.bento__formula { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.bento__term { flex: 1; min-width: 0; padding: 9px 10px; text-align: center; }
+.bento__term small { display: block; overflow: hidden; color: var(--mb-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.bento__term b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.bento__term[data-goal] b { color: rgb(var(--mb-accent-rgb)); }
+.bento__op { flex: none; color: var(--mb-faint); font-weight: 700; }
+.bento__inputs { color: var(--mb-muted); font-size: 12.5px; }
+.bento__inputs b { color: var(--mb-ink); font-weight: 600; }
+
+/* ---------- bars (activity levels, protein per goal, week) ---------- */
+.bento__bars { display: flex; flex: 1; align-items: flex-end; gap: 6px; min-height: 0; }
+.bento__bar-col { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 5px; height: 100%; min-width: 0; }
+.bento__bar-slot { display: flex; flex: 1; align-items: flex-end; width: 100%; min-height: 0; }
+.bento__bar {
+  width: 100%;
+  height: calc(var(--h) * 100%);
+  min-height: 3px;
+  border-radius: 4px 4px 2px 2px;
+  background: rgba(var(--mb-accent-rgb), 0.18);
+  transform-origin: 50% 100%;
+}
+.bento__bar[data-peak] { background: rgb(var(--mb-accent-rgb)); }
+.bento__bar[data-over] { background: rgba(var(--mb-warn-rgb), 0.75); }
+.bento__bar-label { overflow: hidden; color: var(--mb-faint); font-size: 10.5px; line-height: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.bento__bar-col[data-peak] .bento__bar-label { color: var(--mb-ink); font-weight: 600; }
+
+/* ---------- BMI scale ---------- */
+.bento__scale { position: relative; margin-top: 4px; }
+.bento__scale-track { display: flex; gap: 3px; height: 8px; }
+.bento__scale-track span { border-radius: 2px; background: var(--mb-line); }
+.bento__scale-track span[data-on] { background: rgba(var(--mb-accent-rgb), 0.55); }
+.bento__scale-marker {
+  position: absolute;
+  top: -4px;
+  inset-inline-start: calc(var(--p) * 100%);
+  width: 3px;
+  height: 16px;
+  margin-inline-start: -1.5px;
+  border-radius: 2px;
+  background: var(--mb-ink);
+  box-shadow: 0 0 0 3px #0e182b;
+}
+.bento__scale-labels { display: flex; justify-content: space-between; margin-top: 6px; color: var(--mb-faint); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+
+/* ---------- switch rows (avoided tags) ---------- */
+.bento__switches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.bento__setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  color: var(--mb-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.bento__setting[data-off] { color: var(--mb-muted); }
+.bento__setting-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bento__switch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 16px;
+  margin-inline-start: auto;
+  border-radius: 8px;
+  background: rgb(var(--mb-accent-rgb));
+}
+.bento__switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mb-accent-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transform: translateX(var(--mb-knob));
+}
+.bento__setting[data-off] .bento__switch { background: var(--mb-line); }
+.bento__setting[data-off] .bento__switch::after { background: var(--mb-faint); transform: none; }
+.bento__dislikes { display: flex; flex-wrap: wrap; gap: 6px; }
+.bento__dislikes span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(var(--mb-warn-rgb), 0.1);
+  box-shadow: inset 0 0 0 1px rgba(var(--mb-warn-rgb), 0.35);
+  color: #fde3b0;
+  font-size: 11.5px;
+  direction: ltr;
+}
+
+/* ---------- meal slots ---------- */
+.bento__slots { display: flex; flex-direction: column; margin: 0; padding: 2px 0; list-style: none; }
+.bento__slot { display: flex; align-items: center; gap: 10px; height: 27px; padding: 0 12px; font-size: 13px; }
+.bento__slot-dot { width: 11px; height: 11px; flex: none; border: 1.5px dashed var(--mb-faint); border-radius: 50%; }
+.bento__slot-kcal { margin-inline-start: auto; color: var(--mb-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* ---------- container fallbacks for short cards ---------- */
+@container (max-height: 60px) {
+  .bento__scale, .bento__bars { visibility: hidden; }
+}
+
+/* ---------- motion (paused until the cell enters) ---------- */
+.bento[data-motion] .bento__ring .track { stroke-dasharray: 1; animation: bento-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--mb-delay) + 220ms) both paused; }
+.bento[data-motion] .bento__ring .fill { animation: bento-ring 1100ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--mb-delay) + 600ms) both paused; }
+.bento[data-motion] .bento__meter i { animation: bento-grow-x 800ms var(--mb-spring) calc(var(--mb-delay) + 300ms + var(--i, 0) * 70ms) both paused; }
+.bento[data-motion] .bento__bar { animation: bento-grow 760ms var(--mb-spring) calc(var(--mb-delay) + 200ms + var(--i, 0) * 55ms) both paused; }
+.bento[data-motion] .bento__term,
+.bento[data-motion] .bento__op { animation: bento-pop 520ms var(--mb-spring) calc(var(--mb-delay) + 200ms + var(--i, 0) * 90ms) both paused; }
+.bento[data-motion] .bento__scale-marker { animation: bento-fade 500ms ease calc(var(--mb-delay) + 500ms) both paused; }
+.bento[data-motion] .bento__switch { animation: bento-switch-track 420ms ease calc(var(--mb-delay) + 420ms + var(--i, 0) * 110ms) both paused; }
+.bento[data-motion] .bento__switch::after { animation: bento-switch-knob 520ms var(--mb-spring) calc(var(--mb-delay) + 420ms + var(--i, 0) * 110ms) both paused; }
+.bento[data-motion] .bento__setting[data-off] .bento__switch,
+.bento[data-motion] .bento__setting[data-off] .bento__switch::after { animation: none; }
+.bento[data-motion] .bento__slot-dot { animation: bento-pop 420ms var(--mb-spring) calc(var(--mb-delay) + 300ms + var(--i, 0) * 90ms) both paused; }
+
+.bento[data-motion] .bento__cell[data-state='in'] :is(
+  .bento__ring circle, .bento__meter i, .bento__bar, .bento__term, .bento__op,
+  .bento__scale-marker, .bento__switch, .bento__slot-dot
+),
+.bento[data-motion] .bento__cell[data-state='in'] .bento__switch::after {
+  animation-play-state: running;
+}
+
+@keyframes bento-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bento-ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: var(--off, 1); } }
+@keyframes bento-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bento-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes bento-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes bento-pop { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
+@keyframes bento-switch-track {
+  from { background-color: var(--mb-line); }
+  to { background-color: rgb(var(--mb-accent-rgb)); }
+}
+@keyframes bento-switch-knob {
+  from { background: var(--mb-faint); transform: none; }
+  to { background: var(--mb-accent-ink); transform: translateX(var(--mb-knob)); }
+}
+
+/* ---------- responsive: 4 columns -> 2 -> 1 ---------- */
+@media (max-width: 900px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .bento { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(200px, auto); }
+  .bento__cell[data-c='2'], .bento__cell[data-r='2'] { grid-column: auto; grid-row: auto; }
+  .bento__today { flex-direction: column; align-items: stretch; }
+  /* one column: cards grow with their content instead of a fixed row height */
+  .bento__card { height: auto; min-height: 100%; }
+  .bento__visual { flex: none; container-type: normal; }
+  .bento__bars { flex: none; height: 110px; }
+  .bento__ring { align-self: center; width: 170px; }
+  .bento__formula { flex-wrap: wrap; justify-content: center; }
+  .bento__term { flex: 1 1 64px; }
+}

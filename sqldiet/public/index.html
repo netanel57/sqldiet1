@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/bento.css">
 </head>
 <body>
   <div class="container">
@@ -51,23 +52,43 @@
       </div>
     </section>
 
-    <section class="features">
-      <article class="feature">
-        <div class="num">01</div>
-        <h3>יעד אישי</h3>
-        <p>חישוב BMR ו-TDEE לפי הנתונים שלך, והתאמה למטרה שבחרת.</p>
-      </article>
-      <article class="feature">
-        <div class="num">02</div>
-        <h3>רק מה שמותר לך</h3>
-        <p>אלרגיות, סגנון תזונה ומזונות שלא אוהבים מסוננים מכל חיפוש והצעה.</p>
-      </article>
-      <article class="feature">
-        <div class="num">03</div>
-        <h3>מעקב יומי</h3>
-        <p>יומן ארוחות, הצעות לפי מה שנשאר מהיעד, וסיכום שבועי.</p>
-      </article>
+    <section class="landing-bento">
+      <div class="bento" id="bento" data-autohide>
+        <div class="bento__cell" data-c="2">
+          <article class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>יעד אישי</span><span class="en">Mifflin-St Jeor</span></div>
+              <div class="bento__visual"><div class="bento__formula"><div class="bento__term bento__tile" style="--i:0"><small>BMR</small><b>1,778</b></div><span class="bento__op" style="--i:1">×</span><div class="bento__term bento__tile" style="--i:2"><small>פעילות</small><b>1.55</b></div><span class="bento__op" style="--i:3">=</span><div class="bento__term bento__tile" style="--i:4"><small>TDEE</small><b>2,755</b></div><span class="bento__op" style="--i:5">−</span><div class="bento__term bento__tile" style="--i:6"><small>חיטוב</small><b>400</b></div><span class="bento__op" style="--i:7">=</span><div class="bento__term bento__tile" style="--i:8" data-goal><small>יעד יומי</small><b>2,355</b></div></div></div>
+              <div class="bento__text">
+                <h3 class="bento__title">היעד מחושב מהגוף שלך, לא מטבלה כללית</h3>
+                <p class="bento__description">גיל, גובה, משקל, רמת פעילות ומטרה. החישוב רץ ב-SQL ומתעדכן בכל שקילה.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div class="bento__cell">
+          <article class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>רק מה שמותר לך</span></div>
+              <div class="bento__visual"><div class="bento__switches"><div class="bento__setting bento__tile"><span class="bento__setting-label">גלוטן</span><span class="bento__switch" style="--i:0"></span></div><div class="bento__setting bento__tile"><span class="bento__setting-label">חלב</span><span class="bento__switch" style="--i:1"></span></div><div class="bento__setting bento__tile" data-off><span class="bento__setting-label">אגוזים</span><span class="bento__switch" style="--i:2"></span></div><div class="bento__setting bento__tile" data-off><span class="bento__setting-label">דגים</span><span class="bento__switch" style="--i:2"></span></div></div></div>
+              <div class="bento__text"><p class="bento__description">אלרגיות, צמחונות ומזונות שלא אוהבים יורדים מכל חיפוש.</p></div>
+            </div>
+          </article>
+        </div>
+        <div class="bento__cell">
+          <article class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>שבוע לדוגמה</span><span>קלוריות מול יעד</span></div>
+              <div class="bento__visual"><div class="bento__bars"><div class="bento__bar-col"><div class="bento__bar-slot"><span class="bento__bar" style="--h:0.78;--i:0"></span></div><span class="bento__bar-label">א׳</span></div><div class="bento__bar-col"><div class="bento__bar-slot"><span class="bento__bar" style="--h:0.92;--i:1"></span></div><span class="bento__bar-label">ב׳</span></div><div class="bento__bar-col"><div class="bento__bar-slot"><span class="bento__bar" style="--h:0.86;--i:2"></span></div><span class="bento__bar-label">ג׳</span></div><div class="bento__bar-col"><div class="bento__bar-slot"><span class="bento__bar" data-over style="--h:1.0;--i:3"></span></div><span class="bento__bar-label">ד׳</span></div><div class="bento__bar-col"><div class="bento__bar-slot"><span class="bento__bar" style="--h:0.71;--i:4"></span></div><span class="bento__bar-label">ה׳</span></div><div class="bento__bar-col"><div class="bento__bar-slot"><span class="bento__bar" style="--h:0.95;--i:5"></span></div><span class="bento__bar-label">ו׳</span></div><div class="bento__bar-col"><div class="bento__bar-slot"><span class="bento__bar" style="--h:0.62;--i:6"></span></div><span class="bento__bar-label">ש׳</span></div></div></div>
+              <div class="bento__text"><p class="bento__description">רואים באילו ימים עברת את היעד, ובאיזה ערך.</p></div>
+            </div>
+          </article>
+        </div>
+      </div>
     </section>
   </div>
+
+  <script src="/js/bento.js"></script>
+  <script>Bento.mount(document.getElementById('bento'));</script>
 </body>
 </html>
