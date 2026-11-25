@@ -26,6 +26,15 @@
    npm start
    ```
    האתר עולה ב-http://localhost:3000
+5. טעינת נתוני המוצרים מ-USDA FoodData Central (קבצי ה-CSV של ה-Full Download):
+   ```sql
+   SET GLOBAL local_infile = 1;   -- פעם אחת, כמשתמש root
+   ```
+   ```bash
+   npm run import -- /path/to/FoodData_Central_csv_2026-10-29
+   ```
+   הסקריפט טוען את הקבצים לטבלאות זמניות, ומשם כל הניקוי וההמרה נעשים ב-SQL
+   (`sql/04_import_staging.sql`, `sql/05_import_transform.sql`). צריך להריץ אותו על מסד ריק.
 
 ## מבנה הקוד
 
@@ -37,7 +46,8 @@ src/services/             הלוגיקה: בדיקת קלט, הרשמה, התח�
 src/routes/               נקודות הקצה של ה-API
 src/middleware/           בדיקת התחברות וטיפול בשגיאות
 public/                   דפי HTML, עיצוב וקוד צד לקוח
-sql/                      סכמה, נתוני עזר ו-VIEWs
+sql/                      סכמה, נתוני עזר, VIEWs וייבוא הנתונים
+scripts/                  סקריפט הייבוא מ-USDA
 ```
 
 ## API

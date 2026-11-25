@@ -65,7 +65,8 @@ src/services/                 Business logic and input validation. Throws AppErr
 src/routes/                   Thin HTTP handlers: call a service, return JSON, pass errors to next()
 src/middleware/               requireAuth (session check), errorHandler (AppError -> JSON)
 public/                       HTML pages, css/style.css, js/ (api.js helper + one script per page)
-sql/                          Schema, lookup data, views. Future: import scripts, query analysis
+sql/                          Schema, lookup data, views, USDA import (04, 05). Future: query analysis
+scripts/import-usda.js        Loads the USDA CSVs into staging and runs the SQL transform
 ```
 
 ### Layering rules
@@ -119,7 +120,14 @@ USDA nutrient ids used: 1008 Energy (kcal), 1003 Protein, 1004 Total fat, 1005 C
 - `ON DELETE CASCADE` on everything that belongs to a user, so deleting a user cleans up after them.
 - CHECK constraints on height, activity factor, weight and grams.
 
-## Data import (next task, not built yet)
+## Data import (written, NOT yet tested against the real CSVs)
+
+Run: `npm run import -- /path/to/FoodData_Central_csv_2026-10-29` (needs `SET GLOBAL local_infile = 1;`
+and an empty `food` table). `scripts/import-usda.js` only reads CSV headers and runs `LOAD DATA`;
+all cleaning lives in `sql/04_import_staging.sql` (staging tables + tag keyword rules in `stg_tag_rule`)
+and `sql/05_import_transform.sql` (dedupe by barcode, macro consistency filter, categories with
+`suitable_meal`, brands, foods, nutrients, tags). `nutrient.csv` is not loaded: our 9 ids are in `02_lookups.sql`.
+After the first real run, check the row counts against the numbers below and spot-check tags and categories.
 
 Source: FoodData Central "Full Download" CSV (October 2026), folder `FoodData_Central_csv_2026-10-29`.
 Only 4 files are used: `food.csv`, `branded_food.csv`, `food_nutrient.csv` (1.8 GB), `nutrient.csv`.
@@ -154,7 +162,7 @@ Done (stage 3 starting point):
 - Dashboard with daily target and how it was computed
 
 Next:
-1. USDA import into MySQL (see above)
+1. USDA import into MySQL (written, run it on the real data and verify)
 2. Product search (FULLTEXT on `food.name`, filtered by avoided tags and disliked keywords) and a product page
    showing all 9 nutrients vs daily limits
 3. Meal log: add/remove items, daily summary on the dashboard

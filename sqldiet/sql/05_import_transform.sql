@@ -1,0 +1,123 @@
+-- USDA import, part 2: move the cleaned data from staging into the real tables
+-- Run by scripts/import-usda.js after the CSV files are loaded into the staging tables.
+-- Each "-- @step" marker starts a step that the script runs and times separately.
+-- The food tables must be empty (fresh 01_schema.sql + 02_lookups.sql); the script checks this first.
+
+-- @step Keep one product per barcode (the newest version = highest fdc_id)
+CREATE TABLE stg_kept_food (
+  fdc_id  INT UNSIGNED NOT NULL,
+  PRIMARY KEY (fdc_id)
+) ENGINE = InnoDB
+SELECT MAX(b.fdc_id) AS fdc_id
+FROM stg_branded_food b
+JOIN stg_food f ON f.fdc_id = b.fdc_id
+WHERE f.data_type = 'branded_food'
+  AND TRIM(b.gtin_upc) REGEXP '^[0-9]{6,14}$'
+  AND TRIM(f.description) <> ''
+GROUP BY TRIM(b.gtin_upc);
+
+-- @step Keep only our 9 nutrients for the kept products
+CREATE TABLE stg_food_nutrient_kept (
+  fdc_id       INT UNSIGNED NOT NULL,
+  nutrient_id  INT UNSIGNED NOT NULL,
+  amount       DOUBLE NOT NULL,
+  PRIMARY KEY (fdc_id, nutrient_id)
+) ENGINE = InnoDB
+SELECT fn.fdc_id, fn.nutrient_id, MAX(fn.amount) AS amount
+FROM stg_food_nutrient fn
+JOIN stg_kept_food k ON k.fdc_id = fn.fdc_id
+JOIN nutrient n      ON n.nutrient_id = fn.nutrient_id
+WHERE fn.amount >= 0 AND fn.amount < 1000000
+GROUP BY fn.fdc_id, fn.nutrient_id;
+
+-- @step Keep products that have all four macros and a consistent label
+-- Consistent: protein*4 + carbs*4 + fat*9 is within 20% of the label kcal.
+CREATE TABLE stg_valid_food (
+  fdc_id  INT UNSIGNED NOT NULL,
+  PRIMARY KEY (fdc_id)
+) ENGINE = InnoDB
+SELECT m.fdc_id
+FROM (
+  SELECT fdc_id,
+         MAX(CASE nutrient_id WHEN 1008 THEN amount END) AS kcal,
+         MAX(CASE nutrient_id WHEN 1003 THEN amount END) AS protein,
+         MAX(CASE nutrient_id WHEN 1004 THEN amount END) AS fat,
+         MAX(CASE nutrient_id WHEN 1005 THEN amount END) AS carbs
+  FROM stg_food_nutrient_kept
+  WHERE nutrient_id IN (1008, 1003, 1004, 1005)
+  GROUP BY fdc_id
+) AS m
+WHERE m.kcal IS NOT NULL AND m.protein IS NOT NULL AND m.fat IS NOT NULL AND m.carbs IS NOT NULL
+  AND m.protein + m.fat + m.carbs <= 101
+  AND ABS(m.protein * 4 + m.carbs * 4 + m.fat * 9 - m.kcal) <= 0.2 * m.kcal;
+
+-- @step Categories (suitable_meal decides where a category can appear in suggestions)
+-- The order of the WHEN branches matters: sauces, spices, oils, baking and drinks go to 'other' first.
+INSERT INTO category (name, suitable_meal)
+SELECT c.name,
+       CASE
+         WHEN UPPER(c.name) REGEXP '\\b(SAUCES?|SPICES?|HERBS?|SEASONINGS?|OILS?|BAKING|EXTRACTS?|DRESSINGS?|CONDIMENTS?|SYRUPS?|SWEETENERS?|SUGARS?|FLOURS?|SALTS?|MARINADES?|GRAVY|GRAVIES|BROTHS?|STOCKS?|PICKLES?|RELISH|RELISHES|ICING|FROSTING|DECORATIONS?|TOPPINGS?|ALCOHOL|WINES?|BEERS?|LIQUORS?|COFFEE|TEAS?|WATER|SODAS?|JUICES?|DRINKS?|BEVERAGES?|BABY|INFANT|SUPPLEMENTS?|VITAMINS?)\\b'
+           THEN 'other'
+         WHEN UPPER(c.name) REGEXP '\\b(BREAKFAST|CEREALS?|GRANOLA|OATMEAL|OATS|PANCAKES?|WAFFLES?|YOGURTS?|YOGHURTS?|EGGS?)\\b'
+           THEN 'breakfast'
+         WHEN UPPER(c.name) REGEXP '\\b(SNACKS?|CHIPS?|CANDY|CANDIES|CHOCOLATES?|COOKIES?|CRACKERS?|BARS?|POPCORN|NUTS?|SEEDS?|DESSERTS?|ICE CREAM|PUDDINGS?|CAKES?|PASTRY|PASTRIES|DIPS?|FRUITS?|CHEESES?)\\b'
+           THEN 'snack'
+         WHEN UPPER(c.name) REGEXP '\\b(ENTREES?|DINNERS?|MEALS?|PIZZAS?|PASTA|RICE|SOUPS?|SANDWICH|SANDWICHES|BURGERS?|PATTIES|MEATS?|POULTRY|CHICKEN|TURKEY|BEEF|PORK|FISH|SEAFOOD|TOFU|BEANS?|VEGETABLES?|SALADS?|BREADS?|BUNS?|TORTILLAS?|GRAINS?)\\b'
+           THEN 'main'
+         ELSE 'other'
+       END
+FROM (
+  SELECT DISTINCT LEFT(TRIM(b.branded_food_category), 100) AS name
+  FROM stg_valid_food v
+  JOIN stg_branded_food b ON b.fdc_id = v.fdc_id
+  WHERE TRIM(b.branded_food_category) <> ''
+) AS c
+ON DUPLICATE KEY UPDATE category_id = category_id;
+
+-- @step Brands
+-- brand.name uses a case-insensitive collation, so 'Kraft' and 'KRAFT' become one brand.
+INSERT IGNORE INTO brand (name)
+SELECT DISTINCT LEFT(TRIM(b.brand_owner), 255)
+FROM stg_valid_food v
+JOIN stg_branded_food b ON b.fdc_id = v.fdc_id
+WHERE TRIM(b.brand_owner) <> '';
+
+-- @step Foods
+INSERT INTO food (food_id, name, barcode, brand_id, category_id, ingredients)
+SELECT v.fdc_id,
+       LEFT(TRIM(f.description), 255),
+       TRIM(b.gtin_upc),
+       br.brand_id,
+       c.category_id,
+       NULLIF(TRIM(b.ingredients), '')
+FROM stg_valid_food v
+JOIN stg_food f         ON f.fdc_id = v.fdc_id
+JOIN stg_branded_food b ON b.fdc_id = v.fdc_id
+LEFT JOIN brand br      ON br.name = LEFT(TRIM(b.brand_owner), 255)
+LEFT JOIN category c    ON c.name  = LEFT(TRIM(b.branded_food_category), 100);
+
+-- @step Nutrients per 100 g
+INSERT INTO food_nutrient (food_id, nutrient_id, amount_per_100g)
+SELECT k.fdc_id, k.nutrient_id, ROUND(k.amount, 3)
+FROM stg_food_nutrient_kept k
+JOIN food f ON f.food_id = k.fdc_id;
+
+-- @step Tags derived from ingredients
+-- Exception phrases are removed first (e.g. ALMOND MILK is not milk, but it still counts for nuts).
+INSERT INTO food_tag (food_id, tag_id)
+SELECT f.food_id, r.tag_id
+FROM food f
+JOIN stg_tag_rule r
+  ON REGEXP_LIKE(
+       IF(r.exceptions IS NULL,
+          UPPER(f.ingredients),
+          REGEXP_REPLACE(UPPER(f.ingredients), r.exceptions, ' ')),
+       r.pattern)
+WHERE f.ingredients IS NOT NULL;
+
+-- @step Drop staging tables
+DROP TABLE stg_food, stg_branded_food, stg_food_nutrient,
+           stg_kept_food, stg_food_nutrient_kept, stg_valid_food, stg_tag_rule;
+
+-- @step Update index statistics
+ANALYZE TABLE brand, category, food, food_nutrient, food_tag;
