@@ -10,6 +10,9 @@ const config = {
     database: process.env.DB_NAME || 'sqldiet',
   },
   sessionSecret: process.env.SESSION_SECRET || 'dev-only-secret',
+  // Ready-made food data (scripts/load-data.js). Used only when data/sqldiet-food-data.sql.gz is not there yet.
+  dataUrl: process.env.DATA_URL
+    || 'https://github.com/netanel57/sqldiet1/releases/download/data-2026-10-29/sqldiet-food-data.sql.gz',
 };
 
 module.exports = config;

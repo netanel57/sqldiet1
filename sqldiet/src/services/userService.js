@@ -22,6 +22,14 @@ const DIET_TAGS = {
 };
 
 const ALLERGY_TAGS = ['milk', 'gluten', 'egg', 'nuts', 'soy', 'fish'];
+const ALL_TAGS = [...new Set([...ALLERGY_TAGS, 'meat'])];
+const MAX_DISLIKES = 15;
+
+// Dislikes are stored uppercase, 2 to 50 characters, so they match the USDA names and ingredients
+function cleanKeyword(value) {
+  const keyword = String(value || '').trim().toUpperCase();
+  return keyword.length >= 2 && keyword.length <= 50 ? keyword : null;
+}
 
 function ageFrom(birthDate) {
   const b = new Date(birthDate);
@@ -60,10 +68,8 @@ function validateRegistration(input) {
   if (!(diet in DIET_TAGS)) throw new AppError(400, 'סגנון התזונה לא מוכר', 'diet');
   if (allergies.some((a) => !ALLERGY_TAGS.includes(a))) throw new AppError(400, 'אלרגיה לא מוכרת', 'allergies');
 
-  const cleanDislikes = [...new Set(
-    dislikes.map((k) => String(k).trim().toUpperCase()).filter((k) => k.length >= 2 && k.length <= 50)
-  )];
-  if (cleanDislikes.length > 15) throw new AppError(400, 'אפשר להוסיף עד 15 מזונות לא אהובים', 'dislikes');
+  const cleanDislikes = [...new Set(dislikes.map(cleanKeyword).filter(Boolean))];
+  if (cleanDislikes.length > MAX_DISLIKES) throw new AppError(400, 'אפשר להוסיף עד 15 מזונות לא אהובים', 'dislikes');
 
   return {
     name, email, password, gender, birthDate, heightCm, weightKg, activityFactor, goalId,
@@ -120,4 +126,33 @@ async function getDashboard(userId) {
   return { ...profile, avoidedTags, dislikes };
 }
 
-module.exports = { register, login, getDashboard, ACTIVITY_LEVELS, ALLERGY_TAGS, DIET_TAGS };
+// The dashboard switches: turn one avoided tag on or off. Returns the new list.
+async function setAvoidedTag(userId, tagName, avoided) {
+  if (!ALL_TAGS.includes(tagName)) throw new AppError(400, 'תגית לא מוכרת');
+  if (avoided) await userRepo.addAvoidedTag(userId, tagName);
+  else await userRepo.removeAvoidedTag(userId, tagName);
+  return userRepo.getAvoidedTagNames(userId);
+}
+
+async function addDislike(userId, value) {
+  const keyword = cleanKeyword(value);
+  if (!keyword) throw new AppError(400, 'מזון לא אהוב צריך להיות באורך 2 עד 50 תווים', 'keyword');
+  if (/[\u0590-\u05FF]/.test(keyword)) throw new AppError(400, 'שמות המוצרים באנגלית, נא לכתוב באנגלית', 'keyword');
+  const current = await userRepo.getDislikedKeywords(userId);
+  if (!current.includes(keyword) && current.length >= MAX_DISLIKES) {
+    throw new AppError(400, `אפשר להוסיף עד ${MAX_DISLIKES} מזונות לא אהובים`, 'keyword');
+  }
+  await userRepo.addDislikedKeyword(userId, keyword);
+  return userRepo.getDislikedKeywords(userId);
+}
+
+async function removeDislike(userId, value) {
+  const keyword = cleanKeyword(value);
+  if (keyword) await userRepo.removeDislikedKeyword(userId, keyword);
+  return userRepo.getDislikedKeywords(userId);
+}
+
+module.exports = {
+  register, login, getDashboard, setAvoidedTag, addDislike, removeDislike,
+  ACTIVITY_LEVELS, ALLERGY_TAGS, DIET_TAGS,
+};

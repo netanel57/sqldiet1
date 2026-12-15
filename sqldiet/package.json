@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "import": "node scripts/import-usda.js"
+    "import": "node scripts/import-usda.js",
+    "load-data": "node scripts/load-data.js",
+    "export-data": "sh scripts/export-data.sh"
   },
   "engines": {
     "node": ">=18"

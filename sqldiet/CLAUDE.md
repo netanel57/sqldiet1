@@ -44,13 +44,24 @@ Keep these in mind when adding features. They come from the official project spe
 ## Running locally
 
 ```bash
+docker compose up -d --build             # MySQL 8.4 + app; first start loads the food data by itself
+```
+Without Docker:
+```bash
 mysql -u root -p < sql/01_schema.sql     # drops and recreates all tables
 mysql -u root -p < sql/02_lookups.sql    # goal, tag, nutrient reference rows
 mysql -u root -p < sql/03_views.sql      # user_current_weight, user_daily_target
 cp .env.example .env                     # then set DB credentials
 npm install
+npm run load-data                        # food tables from data/sqldiet-food-data.sql.gz (downloads DATA_URL if missing)
 npm start                                # http://localhost:3000
 ```
+
+Food data has two paths. `npm run load-data` loads the ready dump (47 MB gz, ~30 s, one transaction).
+`npm run import` rebuilds from the USDA CSVs (~4 min); after changing import rules run it, then
+`npm run export-data` and upload the new dump to a GitHub Release (and update `DATA_URL`). The CSVs and `data/`
+are never committed. The local Docker DB has real accounts: **never run `docker compose down -v` or
+`01_schema.sql` against it without asking**; change data in place instead.
 
 `01_schema.sql` drops existing tables. Never run it against a database with data you want to keep.
 
@@ -67,6 +78,8 @@ src/middleware/               requireAuth (session check), errorHandler (AppErro
 public/                       HTML pages, css/style.css, js/ (api.js helper + one script per page)
 sql/                          Schema, lookup data, views, USDA import (04, 05). Future: query analysis
 scripts/import-usda.js        Loads the USDA CSVs into staging and runs the SQL transform
+scripts/load-data.js          Loads the ready dump into empty food tables (Docker runs it with --if-empty on start)
+scripts/export-data.sh        Writes the food tables to data/sqldiet-food-data.sql.gz
 ```
 
 ### Layering rules
@@ -84,9 +97,9 @@ Food data, imported from USDA:
 
 | Table | Purpose | Notes |
 |---|---|---|
-| `food` | One product, ~450K rows | `food_id` = USDA `fdc_id`. `barcode` UNIQUE (nullable for future generic foods). FULLTEXT on `name` |
+| `food` | One product, ~420K rows | `food_id` = USDA `fdc_id`. `barcode` UNIQUE (nullable for future generic foods). FULLTEXT on `name`. `serving_g` + `household_serving` from the label |
 | `brand` | Manufacturer | From `brand_owner`, stored once |
-| `category` | Product category | `suitable_meal` ENUM: breakfast / main / snack / other |
+| `category` | Product category | `suitable_meal` ENUM: breakfast / main / snack / other. Only ready-to-eat categories get a meal; `other` = never suggested |
 | `nutrient` | The 9 nutrients we keep | `nutrient_id` = USDA id. `daily_limit` + `limit_type` (max / min / none) |
 | `food_nutrient` | Amount per 100 g, ~4M rows | PK (food_id, nutrient_id). Index (nutrient_id, amount_per_100g) |
 | `tag` | milk, gluten, egg, nuts, soy, fish, meat | |
@@ -153,7 +166,10 @@ Tag derivation: keyword table per tag (e.g. milk: MILK, CREAM, CHEESE, BUTTER, W
 meat: BEEF, CHICKEN, PORK, TURKEY, HAM, BACON, LAMB, SAUSAGE, GELATIN, LARD), matched on whole words
 with `REGEXP` against the product **name + ingredients** (single-ingredient products like CHICKEN BREASTS
 often have no ingredient list), plus an exceptions list removed first as whole words (`\b(...)\b`, otherwise
-OAT MILK would eat the MILK in GOAT MILK) (COCONUT MILK, ALMOND MILK, OAT MILK, BUTTERNUT, BEEFSTEAK TOMATO).
+OAT MILK would eat the MILK in GOAT MILK). A second step adds fish / meat / milk tags from the **category name**
+(Frozen Fish & Seafood, Other Meats, Cheese...), skipping substitute and plant-based categories, because no keyword
+list catches every SWORDFISH STEAKS or BISON PATTIES. When in doubt we over-tag: hiding a vegan product is better
+than showing chicken to a vegan (COCONUT MILK, ALMOND MILK, OAT MILK, BUTTERNUT, BEEFSTEAK TOMATO).
 Ambiguous ingredients (plain STOCK, NATURAL FLAVORS) are not tagged. The app should show a note that
 people with allergies must always check the product label.
 
@@ -168,22 +184,29 @@ Done (stage 3 starting point):
 - Meal log: dialog per meal (add/remove), dashboard ring and meters from `mealRepository.getIntakeVsTarget`
   (planned complex query 1). The browser sends its local date, so "today" follows the user's clock
 
+- "What should I eat now?" (planned complex query 2, `suggestionRepository`): one card at a time in the meal dialog.
+  Meal budget = `MEAL_SHARE` of the target minus what is logged (`getMealBudget`). Candidates: category fits the meal,
+  label serving fills 25-100% of the budget, `NOT EXISTS` on avoided tags / disliked keywords / eaten today,
+  score = protein share of kcal + fit - sugar/sodium penalties, `ROW_NUMBER() OVER (PARTITION BY category_id)` for variety.
+  The browser walks the batch and sends `skipFoods` / `skipCategories` for the next one
+- Dashboard: meal log is the big card next to Today; avoided tags and dislikes are editable in place
+
 Next:
 1. Product page showing all 9 nutrients vs daily limits
-2. "What should I eat now?" suggestions based on what is left of today's target
-3. Healthier swap, weekly report (days over a nutrient limit), weight progress vs intake, brand comparison
+2. Healthier swap, weekly report (days over a nutrient limit), weight progress vs intake, brand comparison
 
 ### Planned complex queries (map each one to a screen)
 
-1. Home: today's intake vs target (`app_user`, `goal`, `weight_log`, `meal_log`, `food_nutrient`)
-2. "What to eat now": nested `NOT IN` / `NOT EXISTS` on avoided tags, disliked keywords and foods already eaten
+1. Home: today's intake vs target (`app_user`, `goal`, `weight_log`, `meal_log`, `food_nutrient`). **Done**
+2. **Done:** "What to eat now": nested `NOT IN` / `NOT EXISTS` on avoided tags, disliked keywords and foods already eaten
    today, plus a subquery for the remaining budget
 3. Healthier swap: correlated subquery, same category, lower sugar/sodium than the current product
 4. Weekly report: `GROUP BY log_date, nutrient` + `HAVING SUM(...) > daily_limit`
 5. Progress: weekly weight change joined with weekly average kcal (two derived tables)
 6. Brand comparison: brands above their category's average protein density (derived table of averages)
 
-Performance analysis candidates: query 3 (correlated subquery vs JOIN, index on
+Performance analysis candidates: query 2 (the suggestion query scans every product of a meal type; compare with
+and without the category / serving filters, `NOT EXISTS` vs `LEFT JOIN ... IS NULL`), query 3 (correlated subquery vs JOIN, index on
 `food_nutrient(nutrient_id, amount_per_100g)`) and query 4 (index on `meal_log(user_id, log_date)`).
 Product search is also a good demo: `LIKE '%x%'` vs FULLTEXT `MATCH ... AGAINST`.
 

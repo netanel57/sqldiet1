@@ -37,13 +37,16 @@ CREATE TABLE food (
   brand_id     INT UNSIGNED NULL,
   category_id  INT UNSIGNED NULL,
   ingredients  TEXT NULL,
+  serving_g          DECIMAL(6,1) NULL,           -- one label serving in grams (ml counted as g)
+  household_serving  VARCHAR(100) NULL,           -- the label's own wording, e.g. '1 cup (240 g)'
   PRIMARY KEY (food_id),
   UNIQUE KEY uq_food_barcode (barcode),
   KEY idx_food_brand (brand_id),
   KEY idx_food_category (category_id),
   FULLTEXT KEY ft_food_name (name),
   CONSTRAINT fk_food_brand    FOREIGN KEY (brand_id)    REFERENCES brand (brand_id),
-  CONSTRAINT fk_food_category FOREIGN KEY (category_id) REFERENCES category (category_id)
+  CONSTRAINT fk_food_category FOREIGN KEY (category_id) REFERENCES category (category_id),
+  CONSTRAINT chk_food_serving CHECK (serving_g > 0)
 ) ENGINE = InnoDB;
 
 CREATE TABLE nutrient (

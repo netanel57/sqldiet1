@@ -19,7 +19,10 @@ const FILES = [
   {
     file: 'branded_food.csv',
     table: 'stg_branded_food',
-    columns: ['fdc_id', 'brand_owner', 'gtin_upc', 'ingredients', 'branded_food_category'],
+    columns: [
+      'fdc_id', 'brand_owner', 'gtin_upc', 'ingredients', 'branded_food_category',
+      'serving_size', 'serving_size_unit', 'household_serving_fulltext',
+    ],
   },
   { file: 'food_nutrient.csv', table: 'stg_food_nutrient', columns: ['fdc_id', 'nutrient_id', 'amount'] },
 ];

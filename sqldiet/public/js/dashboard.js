@@ -66,26 +66,22 @@ function renderToday(day) {
   ].join('');
 }
 
+// Small card at the bottom: the target calculation as five short lines
 function renderFormula(me) {
   const adj = me.target_kcal - me.tdee;
-  const terms = [
-    ['term', 'BMR', fmt(me.bmr)],
-    ['op', '×'],
-    ['term', 'מקדם פעילות', me.activity_factor],
-    ['op', '='],
-    ['term', 'TDEE', fmt(me.tdee)],
-    ['op', adj < 0 ? '−' : '+'],
-    ['term', LABELS.goal[me.goal_name], fmt(Math.abs(adj))],
-    ['op', '='],
-    ['term', 'יעד יומי', fmt(me.target_kcal), true],
+  const lines = [
+    ['', 'BMR', fmt(me.bmr)],
+    ['×', 'מקדם פעילות', me.activity_factor],
+    ['=', 'TDEE', fmt(me.tdee)],
+    [adj < 0 ? '−' : '+', LABELS.goal[me.goal_name], fmt(Math.abs(adj))],
+    ['=', 'יעד יומי', fmt(me.target_kcal), true],
   ];
-  $('formula').innerHTML = terms.map(([kind, a, b, goal], i) => (kind === 'op'
-    ? `<span class="bento__op" style="--i:${i}">${a}</span>`
-    : `<div class="bento__term bento__tile" style="--i:${i}"${goal ? ' data-goal' : ''}><small>${esc(a)}</small><b>${esc(b)}</b></div>`)).join('');
+  $('formula').innerHTML = lines.map(([op, label, value, goal]) => `
+    <li${goal ? ' data-goal' : ''}><span class="op">${op}</span><span>${esc(label)}</span><b>${esc(value)}</b></li>`).join('');
 
   const gender = me.gender === 'male' ? 'גבר' : 'אישה';
-  $('inputs').innerHTML = `מחושב ב-SQL מתוך: <b>${gender}</b>, גיל <b>${me.age}</b>, גובה <b>${me.height_cm}</b> ס"מ, משקל <b>${me.weight_kg}</b> ק"ג.`
-    + (me.target_kcal === 1200 && me.tdee + me.daily_kcal_adjustment < 1200 ? ' היעד לא יורד מתחת ל-1,200.' : '');
+  $('inputs').textContent = `${gender}, ${me.age}, ${me.height_cm} ס"מ, ${me.weight_kg} ק"ג`
+    + (me.target_kcal === 1200 && me.tdee + me.daily_kcal_adjustment < 1200 ? ' · לא פחות מ-1,200' : '');
 }
 
 const GOAL_SHORT = { cut: 'חיטוב', bulk: 'מסה', maintain: 'שמירה' };
@@ -133,34 +129,107 @@ function renderActivity(me) {
   })));
 }
 
+// Avoided tags and disliked keywords. Every switch and chip writes to the database right away.
 function renderAvoid(me) {
   const all = Object.keys(LABELS.tag);
   let on = 0;
   $('switches').innerHTML = all.map((tag) => {
     const avoided = me.avoidedTags.includes(tag);
     const html = `
-      <div class="bento__setting bento__tile"${avoided ? '' : ' data-off'}>
+      <button type="button" class="bento__setting bento__tile" data-tag="${tag}" role="switch" aria-checked="${avoided}"${avoided ? '' : ' data-off'}>
         <span class="bento__setting-label">${esc(LABELS.tag[tag])}</span>
         <span class="bento__switch" style="--i:${avoided ? on : 0}"></span>
-      </div>`;
+      </button>`;
     if (avoided) on++;
     return html;
   }).join('');
-  $('avoidCount').textContent = on ? `${on} מתוך ${all.length}` : 'אין הגבלות';
-  $('dislikes').innerHTML = me.dislikes.map((k) => `<span>${esc(k)}</span>`).join('');
-  $('dislikes').hidden = me.dislikes.length === 0;
+  $('avoidCount').textContent = on ? `נמנע מ-${on} מתוך ${all.length}` : 'אין הגבלות';
+  renderDislikes(me.dislikes);
 }
 
-// One row per meal. Clicking a row opens the meal dialog (js/meals.js).
-function renderSlots(day) {
+function renderDislikes(dislikes) {
+  $('dislikes').innerHTML = dislikes.map((k) => `
+    <span class="bento__dislike">${esc(k)}<button type="button" data-dislike="${esc(k)}" aria-label="הסרה">×</button></span>`).join('')
+    + `<form class="bento__dislike-add" id="dislikeForm"><input type="text" id="dislikeInput" class="ltr" maxlength="50" placeholder="+ מזון שלא אוהבים" aria-label="מזון שלא אוהבים, באנגלית"></form>`;
+}
+
+function avoidError(message) {
+  $('avoidNote').textContent = message;
+  $('avoidNote').dataset.kind = 'error';
+}
+
+function bindAvoid(me) {
+  $('switches').addEventListener('click', async (e) => {
+    const sw = e.target.closest('[data-tag]');
+    if (!sw || sw.disabled) return;
+    const tag = sw.dataset.tag;
+    const avoid = sw.hasAttribute('data-off');
+    // Flip right away, roll back if the server says no
+    sw.dataset.touched = '';
+    sw.toggleAttribute('data-off', !avoid);
+    sw.setAttribute('aria-checked', String(avoid));
+    sw.disabled = true;
+    try {
+      me.avoidedTags = await api(`/api/me/avoided-tags/${tag}`, { method: avoid ? 'PUT' : 'DELETE' });
+      const on = me.avoidedTags.length;
+      $('avoidCount').textContent = on ? `נמנע מ-${on} מתוך ${Object.keys(LABELS.tag).length}` : 'אין הגבלות';
+    } catch (err) {
+      sw.toggleAttribute('data-off', avoid);
+      sw.setAttribute('aria-checked', String(!avoid));
+      avoidError(err.message);
+    } finally {
+      sw.disabled = false;
+    }
+  });
+
+  $('dislikes').addEventListener('click', async (e) => {
+    const x = e.target.closest('[data-dislike]');
+    if (!x) return;
+    try {
+      me.dislikes = await api(`/api/me/dislikes/${encodeURIComponent(x.dataset.dislike)}`, { method: 'DELETE' });
+      renderDislikes(me.dislikes);
+    } catch (err) {
+      avoidError(err.message);
+    }
+  });
+
+  $('dislikes').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const keyword = $('dislikeInput').value.trim();
+    if (!keyword) return;
+    try {
+      me.dislikes = await api('/api/me/dislikes', { method: 'POST', body: { keyword } });
+      renderDislikes(me.dislikes);
+      $('dislikeInput').focus();
+    } catch (err) {
+      avoidError(err.message);
+    }
+  });
+}
+
+// The meal log card: every meal with what was logged in it, and two ways to add more
+const MAX_ITEMS_SHOWN = 2;
+
+function renderMeals(day) {
   const totals = Object.fromEntries(day.meals.map((m) => [m.meal_type, m]));
-  $('slots').innerHTML = Object.entries(LABELS.meal).map(([type, name], i) => {
+  $('meals').innerHTML = Object.entries(LABELS.meal).map(([type, name], i) => {
     const m = totals[type];
+    const items = day.items.filter((it) => it.meal_type === type);
+    const shown = items.slice(0, MAX_ITEMS_SHOWN);
     return `
-    <li><button type="button" class="bento__slot" data-meal="${type}"${m ? ' data-filled' : ''}>
-      <span class="bento__slot-dot" style="--i:${i}"></span>${name}
-      <span class="bento__slot-kcal">${m ? `${fmt(m.kcal)} קק"ל` : '+ הוספה'}</span>
-    </button></li>`;
+    <div class="bento__meal bento__well"${m ? ' data-filled' : ''}>
+      <div class="bento__meal-head">
+        <span class="bento__slot-dot" style="--i:${i}"></span>
+        <b>${name}</b>
+        <span class="bento__meal-kcal">${m ? `${fmt(m.kcal)} קק"ל` : ''}</span>
+        <button type="button" class="bento__meal-btn" data-open="${type}" data-mode="suggest">מה לאכול?</button>
+        <button type="button" class="bento__meal-btn" data-open="${type}" data-mode="search" aria-label="חיפוש והוספה ל${name}">+</button>
+      </div>
+      ${items.length ? `<ul class="bento__meal-items">${shown.map((it) => `
+        <li><span class="en">${esc(it.name)}</span><small>${fmt(it.grams)} ג' · ${fmt(it.kcal)} קק"ל</small></li>`).join('')}
+        ${items.length > shown.length ? `<li class="more"><button type="button" data-open="${type}" data-mode="search">ועוד ${items.length - shown.length}</button></li>` : ''}
+      </ul>` : ''}
+    </div>`;
   }).join('');
   const total = Math.round(day.nutrients.find((n) => n.nutrient_id === 1008).eaten);
   $('mealTotal').textContent = total ? `${fmt(total)} קק"ל` : 'ריק';
@@ -171,7 +240,7 @@ let today = null;
 async function refreshDay() {
   today = await api(`/api/meals?date=${localDate()}`);
   renderToday(today);
-  renderSlots(today);
+  renderMeals(today);
   return today;
 }
 
@@ -201,10 +270,11 @@ async function load() {
   $('dash').hidden = false;
   Bento.mount($('bento'));
 
+  bindAvoid(me);
   MealLog.init({ getDay: () => today, refresh: refreshDay });
-  $('slots').addEventListener('click', (e) => {
-    const slot = e.target.closest('[data-meal]');
-    if (slot) MealLog.open(slot.dataset.meal);
+  $('meals').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-open]');
+    if (button) MealLog.open(button.dataset.open, button.dataset.mode);
   });
 }
 

@@ -229,7 +229,8 @@ const Bento = (() => {
         const r = cards[i].getBoundingClientRect();
         startWave(r.left + r.width / 2, r.top + r.height / 2, 1.1);
       } else startWave(e.clientX, e.clientY, 1.1);
-      replay(cards[i]);
+      // Controls inside a card (switches, buttons, inputs) keep the wave but do not replay the animations
+      if (!(e.target instanceof Element && e.target.closest('button, input, a, label'))) replay(cards[i]);
       wake();
     });
 

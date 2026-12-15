@@ -65,6 +65,7 @@
 }
 .bento__cell[data-c='2'] { grid-column: span 2; }
 .bento__cell[data-r='2'] { grid-row: span 2; }
+.bento__cell[data-c='4'] { grid-column: 1 / -1; }
 
 .bento[data-intro] .bento__cell {
   opacity: 0;
@@ -314,6 +315,10 @@
 /* ---------- switch rows (avoided tags) ---------- */
 .bento__switches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .bento__setting {
+  border: 0;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -324,6 +329,15 @@
   font-weight: 500;
 }
 .bento__setting[data-off] { color: var(--mb-muted); }
+.bento__setting:hover { color: var(--mb-ink); }
+.bento__setting:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 1px; }
+.bento__setting[disabled] { cursor: progress; }
+/* a switch the user flipped slides instead of replaying the intro animation */
+.bento .bento__setting[data-touched] .bento__switch,
+.bento .bento__setting[data-touched] .bento__switch::after {
+  animation: none;
+  transition: transform 0.22s var(--mb-spring), background 0.18s ease;
+}
 .bento__setting-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bento__switch {
   position: relative;
@@ -348,9 +362,12 @@
 }
 .bento__setting[data-off] .bento__switch { background: var(--mb-line); }
 .bento__setting[data-off] .bento__switch::after { background: var(--mb-faint); transform: none; }
-.bento__dislikes { display: flex; flex-wrap: wrap; gap: 6px; }
-.bento__dislikes span {
-  padding: 2px 9px;
+.bento__dislikes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bento__dislike {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
   border-radius: 999px;
   background: rgba(var(--mb-warn-rgb), 0.1);
   box-shadow: inset 0 0 0 1px rgba(var(--mb-warn-rgb), 0.35);
@@ -358,21 +375,55 @@
   font-size: 11.5px;
   direction: ltr;
 }
+.bento__dislike button {
+  border: 0; background: none; color: inherit; opacity: 0.6; cursor: pointer;
+  font-size: 13px; line-height: 1; padding: 0 3px;
+}
+.bento__dislike button:hover { opacity: 1; color: var(--red, #f87171); }
+.bento__dislike-add { margin: 0; }
+.bento__dislike-add input {
+  width: 150px; padding: 3px 10px; border: 0; border-radius: 999px;
+  background: var(--mb-well); box-shadow: inset 0 0 0 1px var(--mb-well-edge);
+  color: var(--mb-ink); font: inherit; font-size: 11.5px; outline: none;
+}
+.bento__dislike-add input::placeholder { color: var(--mb-faint); }
+.bento__dislike-add input:focus { box-shadow: inset 0 0 0 1px var(--mb-focus); }
+#avoidNote[data-kind='error'] { color: #fecaca; }
+
+/* ---------- meal log card (2x2) ---------- */
+.bento__meals { display: grid; flex: 1; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+.bento__meal { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 0; padding: 8px 12px; overflow: hidden; }
+.bento__meal-head { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.bento__meal-head b { font-weight: 600; }
+.bento__meal[data-filled] .bento__slot-dot { border: 0; background: rgb(var(--mb-accent-rgb)); }
+.bento__meal-kcal { margin-inline-start: auto; color: var(--mb-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.bento__meal-btn {
+  flex: none; height: 26px; padding: 0 11px; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(var(--mb-accent-rgb), 0.12); color: rgb(var(--mb-accent-rgb));
+  box-shadow: inset 0 0 0 1px rgba(var(--mb-accent-rgb), 0.35);
+  font: inherit; font-size: 12px; font-weight: 600; transition: background 0.15s ease;
+}
+.bento__meal-btn:hover { background: rgba(var(--mb-accent-rgb), 0.24); }
+.bento__meal-btn[data-mode='search'] { width: 26px; padding: 0; font-size: 16px; background: none; color: var(--mb-muted); box-shadow: inset 0 0 0 1px var(--mb-line); }
+.bento__meal-btn[data-mode='search']:hover { color: var(--mb-ink); }
+.bento__meal-btn:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: 1px; }
+.bento__meal-items { display: grid; gap: 1px; margin: 0; padding: 0; padding-inline-start: 21px; list-style: none; font-size: 12px; color: var(--mb-muted); }
+.bento__meal-items li { display: flex; gap: 8px; min-width: 0; }
+.bento__meal-items .en { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.bento__meal-items small { flex: none; color: var(--mb-faint); font-variant-numeric: tabular-nums; }
+.bento__meal-items .more button { border: 0; background: none; padding: 0; color: rgb(var(--mb-accent-rgb)); font: inherit; cursor: pointer; }
+
+/* ---------- small calculation card ---------- */
+.bento__calc { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+.bento__calc li { display: flex; align-items: baseline; gap: 6px; color: var(--mb-muted); }
+.bento__calc .op { width: 10px; color: var(--mb-faint); font-weight: 700; text-align: center; }
+.bento__calc b { margin-inline-start: auto; color: var(--mb-ink); font-variant-numeric: tabular-nums; }
+.bento__calc li[data-goal] { margin-top: 2px; padding-top: 4px; border-top: 1px solid var(--mb-line); color: var(--mb-ink); }
+.bento__calc li[data-goal] b { color: rgb(var(--mb-accent-rgb)); font-size: 15px; }
+.bento__inputs { margin: auto 0 0; color: var(--mb-faint); font-size: 11px; }
 
 /* ---------- meal slots ---------- */
-.bento__slots { display: flex; flex-direction: column; margin: 0; padding: 2px 0; list-style: none; }
-.bento__slot {
-  display: flex; align-items: center; gap: 10px; width: 100%; height: 27px; padding: 0 12px;
-  border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 13px;
-  text-align: start; cursor: pointer; transition: background 0.15s ease;
-}
-.bento__slot:hover { background: rgba(255, 255, 255, 0.04); }
-.bento__slot:focus-visible { outline: 2px solid var(--mb-focus); outline-offset: -2px; }
 .bento__slot-dot { width: 11px; height: 11px; flex: none; border: 1.5px dashed var(--mb-faint); border-radius: 50%; }
-.bento__slot[data-filled] .bento__slot-dot { border: 0; background: rgb(var(--mb-accent-rgb)); }
-.bento__slot-kcal { margin-inline-start: auto; color: var(--mb-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
-.bento__slot[data-filled] .bento__slot-kcal { color: var(--mb-muted); }
-.bento__slot:hover .bento__slot-kcal { color: rgb(var(--mb-accent-rgb)); }
 
 /* ---------- container fallbacks for short cards ---------- */
 @container (max-height: 60px) {

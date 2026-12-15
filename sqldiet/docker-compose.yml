@@ -1,13 +1,16 @@
 # Local development: MySQL 8 + the app.
 #   docker compose up -d --build
-# On first start the db container runs 01_schema, 02_lookups and 03_views.
-# The USDA import runs from the host when the CSVs are available:
+# On first start the db container runs 01_schema, 02_lookups and 03_views,
+# and the app container loads the food data (data/sqldiet-food-data.sql.gz, downloaded from DATA_URL if missing).
+# Full rebuild from the USDA CSVs instead, from the host:
 #   npm run import -- /path/to/FoodData_Central_csv_folder
 # Credentials come from .env (copy .env.example).
 services:
   db:
     image: mysql:8.4
-    command: ["--local-infile=1"]
+    # local-infile: the USDA import uses LOAD DATA LOCAL.
+    # 1 GB buffer pool: food + food_nutrient are ~600 MB; with the 128 MB default every suggestion query reads from disk.
+    command: ["--local-infile=1", "--innodb-buffer-pool-size=1G"]
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: ${DB_NAME:-sqldiet}
@@ -37,6 +40,8 @@ services:
       DB_PORT: 3306
     ports:
       - "${PORT:-3000}:3000"
+    volumes:
+      - ./data:/app/data   # the food data file is downloaded here once and reused
 
 volumes:
   db_data:

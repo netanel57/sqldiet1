@@ -14,6 +14,15 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+// "What should I eat now?": ?date=&meal=&skipCategories=1,2&skipFoods=3,4
+router.get('/suggestions', async (req, res, next) => {
+  try {
+    res.json(await mealService.getSuggestions(req.session.userId, req.query));
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/', async (req, res, next) => {
   try {
     res.status(201).json(await mealService.addItem(req.session.userId, req.body));

@@ -12,7 +12,7 @@ const PROTEIN = 1003;
 // (FULLTEXT relevance would favor USDA names that repeat a word, like 'BANANA, BANANA').
 async function searchForUser(userId, booleanQuery, limit) {
   return db.query(
-    `SELECT f.food_id, f.name, b.name AS brand,
+    `SELECT f.food_id, f.name, b.name AS brand, f.serving_g, f.household_serving,
             kcal.amount_per_100g AS kcal_per_100g,
             prot.amount_per_100g AS protein_per_100g
      FROM food f

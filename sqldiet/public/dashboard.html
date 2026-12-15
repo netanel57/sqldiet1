@@ -53,12 +53,22 @@
           </section>
         </div>
 
-        <div class="bento__cell" data-c="2">
+        <div class="bento__cell" data-c="2" data-r="2">
           <section class="bento__card">
             <div class="bento__content">
-              <div class="bento__header"><span>איך חישבנו את היעד</span><span class="en">Mifflin-St Jeor</span></div>
-              <div class="bento__visual"><div class="bento__formula" id="formula"></div></div>
-              <p class="bento__inputs" id="inputs"></p>
+              <div class="bento__header"><span>יומן הארוחות</span><span class="pill muted" id="mealTotal"></span></div>
+              <div class="bento__meals" id="meals"></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="bento__cell" data-c="4">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>לא נכנס לצלחת</span><span id="avoidCount"></span></div>
+              <div class="bento__switches" id="switches"></div>
+              <div class="bento__dislikes" id="dislikes"></div>
+              <p class="bento__description" id="avoidNote">לחיצה על תגית מפעילה או מכבה אותה. ההצעות והחיפוש מתעדכנים מיד. עם אלרגיה, תמיד לבדוק גם את התווית.</p>
             </div>
           </section>
         </div>
@@ -99,24 +109,12 @@
           </section>
         </div>
 
-        <div class="bento__cell" data-c="2">
-          <section class="bento__card">
-            <div class="bento__content">
-              <div class="bento__header"><span>לא נכנס לצלחת</span><span id="avoidCount"></span></div>
-              <div class="bento__visual">
-                <div class="bento__switches" id="switches"></div>
-              </div>
-              <div class="bento__dislikes" id="dislikes"></div>
-              <p class="bento__description">התגיות נגזרות מרשימת הרכיבים של כל מוצר. עם אלרגיה, תמיד לבדוק גם את התווית.</p>
-            </div>
-          </section>
-        </div>
-
         <div class="bento__cell">
           <section class="bento__card">
             <div class="bento__content">
-              <div class="bento__header"><span>יומן הארוחות</span><span class="pill muted" id="mealTotal"></span></div>
-              <div class="bento__visual"><ul class="bento__slots bento__well" id="slots"></ul></div>
+              <div class="bento__header"><span>איך חישבנו</span><span class="en">Mifflin-St Jeor</span></div>
+              <ol class="bento__calc" id="formula"></ol>
+              <p class="bento__inputs" id="inputs"></p>
             </div>
           </section>
         </div>
@@ -137,13 +135,31 @@
 
     <ul class="meal-items" id="mealItems"></ul>
 
-    <form class="meal-search" id="searchForm" autocomplete="off">
-      <input type="text" id="searchInput" class="ltr" placeholder="חיפוש מוצר באנגלית, למשל greek yogurt" aria-label="חיפוש מוצר">
-      <button class="btn btn-primary" type="submit">חיפוש</button>
-    </form>
+    <div class="meal-modes" role="tablist">
+      <button type="button" role="tab" data-mode="suggest">מה לאכול?</button>
+      <button type="button" role="tab" data-mode="search">חיפוש מוצר</button>
+    </div>
+
+    <section class="suggest" id="suggestPane">
+      <p class="suggest__budget" id="suggestBudget"></p>
+      <div class="suggest__card" id="suggestCard"></div>
+      <div class="suggest__actions" id="suggestActions">
+        <button type="button" class="btn btn-ghost" id="suggestNext">הצעה אחרת</button>
+        <button type="button" class="btn btn-ghost" id="suggestSkipType"></button>
+      </div>
+      <p class="suggest__count" id="suggestCount"></p>
+    </section>
+
+    <section class="meal-search-pane" id="searchPane" hidden>
+      <form class="meal-search" id="searchForm" autocomplete="off">
+        <input type="text" id="searchInput" class="ltr" placeholder="חיפוש מוצר באנגלית, למשל greek yogurt" aria-label="חיפוש מוצר">
+        <button class="btn btn-primary" type="submit">חיפוש</button>
+      </form>
+      <ul class="meal-results" id="results"></ul>
+    </section>
+
     <p class="meal-msg" id="searchMsg"></p>
-    <ul class="meal-results" id="results"></ul>
-    <p class="hint">החיפוש מסתיר מוצרים עם תגיות שבחרת להימנע מהן ומזונות שלא אהבת. עם אלרגיה, תמיד לבדוק גם את התווית.</p>
+    <p class="hint">בלי מוצרים עם תגיות שבחרת להימנע מהן ובלי מזונות שלא אהבת. עם אלרגיה, תמיד לבדוק גם את התווית.</p>
   </dialog>
 
   <script src="/js/api.js"></script>

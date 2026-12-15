@@ -47,6 +47,35 @@ async function insertWeight(conn, userId, weightKg) {
   );
 }
 
+// ---- single-row edits from the dashboard (one table each, no transaction needed) ----
+
+// INSERT IGNORE: turning on a tag that is already on is not an error
+async function addAvoidedTag(userId, tagName) {
+  const result = await db.query(
+    `INSERT IGNORE INTO user_avoided_tag (user_id, tag_id)
+     SELECT ?, tag_id FROM tag WHERE name = ?`,
+    [userId, tagName]
+  );
+  return result.affectedRows;
+}
+
+async function removeAvoidedTag(userId, tagName) {
+  await db.query(
+    `DELETE ut FROM user_avoided_tag ut
+     JOIN tag t ON t.tag_id = ut.tag_id
+     WHERE ut.user_id = ? AND t.name = ?`,
+    [userId, tagName]
+  );
+}
+
+async function addDislikedKeyword(userId, keyword) {
+  await db.query('INSERT IGNORE INTO user_disliked_keyword (user_id, keyword) VALUES (?, ?)', [userId, keyword]);
+}
+
+async function removeDislikedKeyword(userId, keyword) {
+  await db.query('DELETE FROM user_disliked_keyword WHERE user_id = ? AND keyword = ?', [userId, keyword]);
+}
+
 // ---- reads for the dashboard ----
 
 // Profile, goal, current weight and computed targets in one query
@@ -90,6 +119,10 @@ module.exports = {
   insertAvoidedTags,
   insertDislikedKeywords,
   insertWeight,
+  addAvoidedTag,
+  removeAvoidedTag,
+  addDislikedKeyword,
+  removeDislikedKeyword,
   getProfileWithTarget,
   getAvoidedTagNames,
   getDislikedKeywords,

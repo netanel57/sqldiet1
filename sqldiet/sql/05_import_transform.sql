@@ -52,17 +52,29 @@ WHERE m.kcal IS NOT NULL AND m.protein IS NOT NULL AND m.fat IS NOT NULL AND m.c
   AND ABS(m.protein * 4 + m.carbs * 4 + m.fat * 9 - m.kcal) <= 0.2 * m.kcal;
 
 -- @step Categories (suitable_meal decides where a category can appear in suggestions)
--- The order of the WHEN branches matters: sauces, spices, oils, baking and drinks go to 'other' first.
+-- Only categories you can eat as they are get a meal. 'other' is still searchable and loggable, just never suggested.
+-- The order of the WHEN branches matters:
+--   1. ingredients and things you cook from (dry pasta, rice, bread, mixes, plain vegetables) -> 'other'
+--   2. sauces, spices, oils, baking, drinks -> 'other'
+--   3. ice cream and frozen yogurt -> 'snack' (before the YOGURT rule sends them to breakfast)
+--   4. breakfast, 5. snack, 6. main
 INSERT INTO category (name, suitable_meal)
 SELECT c.name,
        CASE
+         WHEN c.name IN ('Pasta by Shape & Type', 'Rice', 'Breads & Buns', 'Bread', 'Frozen Bread & Dough',
+                         'Frozen Vegetables', 'Canned Vegetables', 'Canned & Bottled Beans',
+                         'Vegetables - Prepared/Processed', 'Canned Condensed Soup', 'Other Grains & Seeds')
+           OR UPPER(c.name) REGEXP '\\b(MIX|MIXES|DOUGH|SHELLS?|SPREADS?|BUTTERS?|JAMS?|JELLY|JELLIES|GELATIN|PECTINS?)\\b'
+           THEN 'other'
          WHEN UPPER(c.name) REGEXP '\\b(SAUCES?|SPICES?|HERBS?|SEASONINGS?|OILS?|BAKING|EXTRACTS?|DRESSINGS?|CONDIMENTS?|SYRUPS?|SWEETENERS?|SUGARS?|FLOURS?|SALTS?|MARINADES?|GRAVY|GRAVIES|BROTHS?|STOCKS?|PICKLES?|RELISH|RELISHES|ICING|FROSTING|DECORATIONS?|TOPPINGS?|ALCOHOL|WINES?|BEERS?|LIQUORS?|COFFEE|TEAS?|WATER|SODAS?|JUICES?|DRINKS?|BEVERAGES?|BABY|INFANT|SUPPLEMENTS?|VITAMINS?)\\b'
            THEN 'other'
+         WHEN UPPER(c.name) REGEXP '\\b(ICE CREAM|FROZEN YOGURT)\\b'
+           THEN 'snack'
          WHEN UPPER(c.name) REGEXP '\\b(BREAKFAST|CEREALS?|GRANOLA|OATMEAL|OATS|PANCAKES?|WAFFLES?|YOGURTS?|YOGHURTS?|EGGS?)\\b'
            THEN 'breakfast'
-         WHEN UPPER(c.name) REGEXP '\\b(SNACKS?|CHIPS?|CANDY|CANDIES|CHOCOLATES?|COOKIES?|CRACKERS?|BARS?|POPCORN|NUTS?|SEEDS?|DESSERTS?|ICE CREAM|PUDDINGS?|CAKES?|PASTRY|PASTRIES|DIPS?|FRUITS?|CHEESES?)\\b'
+         WHEN UPPER(c.name) REGEXP '\\b(SNACKS?|CHIPS?|CANDY|CANDIES|CHOCOLATES?|COOKIES?|CRACKERS?|BARS?|POPCORN|NUTS?|SEEDS?|DESSERTS?|PUDDINGS?|CAKES?|PASTRY|PASTRIES|DIPS?|FRUITS?|CHEESES?)\\b'
            THEN 'snack'
-         WHEN UPPER(c.name) REGEXP '\\b(ENTREES?|DINNERS?|MEALS?|PIZZAS?|PASTA|RICE|SOUPS?|SANDWICH|SANDWICHES|BURGERS?|PATTIES|MEATS?|POULTRY|CHICKEN|TURKEY|BEEF|PORK|FISH|SEAFOOD|TOFU|BEANS?|VEGETABLES?|SALADS?|BREADS?|BUNS?|TORTILLAS?|GRAINS?)\\b'
+         WHEN UPPER(c.name) REGEXP '\\b(ENTREES?|DINNERS?|MEALS?|PIZZAS?|PASTA|RICE|SOUPS?|SANDWICH|SANDWICHES|BURGERS?|PATTIES|MEATS?|POULTRY|CHICKEN|TURKEY|BEEF|PORK|FISH|SEAFOOD|TOFU|BEANS?|VEGETABLES?|SALADS?|BREADS?|BUNS?|TORTILLAS?|GRAINS?|WRAPS?)\\b'
            THEN 'main'
          ELSE 'other'
        END
@@ -83,13 +95,20 @@ JOIN stg_branded_food b ON b.fdc_id = v.fdc_id
 WHERE TRIM(b.brand_owner) <> '';
 
 -- @step Foods
-INSERT INTO food (food_id, name, barcode, brand_id, category_id, ingredients)
+-- serving_g: only weight or volume units, 1 to 2,000 (ml is counted as grams, close enough for a portion)
+INSERT INTO food (food_id, name, barcode, brand_id, category_id, ingredients, serving_g, household_serving)
 SELECT v.fdc_id,
        LEFT(TRIM(f.description), 255),
        TRIM(b.gtin_upc),
        br.brand_id,
        c.category_id,
-       NULLIF(TRIM(b.ingredients), '')
+       NULLIF(TRIM(b.ingredients), ''),
+       CASE WHEN UPPER(TRIM(b.serving_size_unit)) IN ('G', 'GRM', 'GM', 'ML', 'MLT')
+             AND TRIM(b.serving_size) REGEXP '^[0-9]+(\\.[0-9]+)?$'
+             AND CAST(TRIM(b.serving_size) AS DECIMAL(10,2)) BETWEEN 1 AND 2000
+            THEN ROUND(CAST(TRIM(b.serving_size) AS DECIMAL(10,2)), 1)
+       END,
+       NULLIF(LEFT(TRIM(b.household_serving_fulltext), 100), '')
 FROM stg_valid_food v
 JOIN stg_food f         ON f.fdc_id = v.fdc_id
 JOIN stg_branded_food b ON b.fdc_id = v.fdc_id
@@ -118,6 +137,25 @@ JOIN stg_tag_rule r
           x.text,
           REGEXP_REPLACE(x.text, CONCAT('\\b(', r.exceptions, ')\\b'), ' ')),
        r.pattern);
+
+-- @step Tags derived from the category
+-- Many single-ingredient products have no ingredient list and a name the keyword rules miss
+-- (SWORDFISH STEAKS, BISON PATTIES), but their USDA category is clear. INSERT IGNORE keeps tags already found above.
+-- A category can give more than one tag ('Canned Fish and Meat'). Substitutes and plant-based categories give none.
+INSERT IGNORE INTO food_tag (food_id, tag_id)
+SELECT f.food_id, t.tag_id
+FROM food f
+JOIN category c ON c.category_id = f.category_id
+JOIN tag t ON
+     (t.name = 'fish'
+      AND UPPER(c.name) REGEXP '\\b(FISH|SHELLFISH|SEAFOOD)\\b'
+      AND UPPER(c.name) NOT REGEXP '\\b(SUBSTITUTES?|VEGETARIAN|VEGAN|PLANT)\\b')
+  OR (t.name = 'meat'
+      AND UPPER(c.name) REGEXP '\\b(MEATS?|POULTRY|CHICKEN|TURKEY|BEEF|PORK|SAUSAGES?|HOT ?DOGS?|BACON|JERKY|FRANKFURTERS?)\\b'
+      AND UPPER(c.name) NOT REGEXP '\\b(SUBSTITUTES?|VEGETARIAN|VEGAN|PLANT|MEATLESS)\\b')
+  OR (t.name = 'milk'
+      AND UPPER(c.name) REGEXP '\\b(CHEESES?|YOGURTS?|YOGHURTS?|ICE CREAM|MILK|DAIRY|BUTTER|CREAMS?)\\b'
+      AND UPPER(c.name) NOT REGEXP '\\b(SUBSTITUTES?|ALTERNATIVES?|PLANT|NON-?DAIRY|NUTS?|SEEDS?|PEANUT|KETCHUP)\\b');
 
 -- @step Drop staging tables
 DROP TABLE stg_food, stg_branded_food, stg_food_nutrient,

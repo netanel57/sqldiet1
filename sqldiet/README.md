@@ -6,7 +6,46 @@
 - Node.js 18 ומעלה
 - MySQL 8 (גרסה 8.0.18 ומעלה, בשביל `EXPLAIN ANALYZE`)
 
-## התקנה
+## הרצה מהירה עם Docker (מומלץ)
+
+```bash
+cp .env.example .env        # לעדכן סיסמאות
+docker compose up -d --build
+```
+האתר עולה ב-http://localhost:3000, כבר עם כל המוצרים.
+
+בהפעלה הראשונה:
+1. MySQL 8.4 יוצר את הטבלאות, נתוני העזר וה-VIEWs.
+2. האפליקציה רואה שטבלת `food` ריקה, מורידה את קובץ הנתונים המוכן (47MB, מ-`DATA_URL` ב-`.env`)
+   לתיקייה `data/` וטוענת אותו. זה לוקח כחצי דקה. אפשר לעקוב עם `docker compose logs -f app`.
+3. בהפעלות הבאות הנתונים כבר שם, והאתר עולה מיד.
+
+איפוס מלא של המסד (מוחק גם את המשתמשים): `docker compose down -v`.
+
+## הנתונים
+
+המוצרים מגיעים מ-[USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets), Branded Foods,
+גרסת אוקטובר 2026 (`FoodData_Central_csv_2026-10-29`). הנתונים של USDA הם נחלת הכלל (CC0).
+קבצי ה-CSV עצמם (כ-3GB) לא נמצאים ב-git. יש שתי דרכים למלא את המסד:
+
+| דרך | פקודה | זמן | מתי |
+|---|---|---|---|
+| קובץ מוכן | `npm run load-data` | כחצי דקה | התקנה רגילה. קורה לבד ב-Docker |
+| בנייה מחדש מ-USDA | `npm run import -- <תיקיית ה-CSV>` | כ-4 דקות | כשמשנים את כללי הניקוי או התגיות |
+
+- **קובץ מוכן:** `data/sqldiet-food-data.sql.gz` מכיל רק את טבלאות המזון (`brand`, `category`, `food`,
+  `food_nutrient`, `food_tag`) אחרי הניקוי. אם הקובץ לא קיים, `load-data` מוריד אותו מ-`DATA_URL`.
+  במחשב בלי אינטרנט (למשל ה-VM של הקורס) מעתיקים את הקובץ ידנית ומריצים
+  `npm run load-data -- path/to/sqldiet-food-data.sql.gz`. הטעינה רצה בטרנזקציה אחת: אם היא נעצרת באמצע, הטבלאות נשארות ריקות.
+- **בנייה מחדש:** מורידים את ה-Full Download (CSV) מהקישור למעלה ומחלצים. הסקריפט טוען 4 קבצים לטבלאות זמניות,
+  ומשם כל הניקוי וההמרה נעשים ב-SQL (`sql/04_import_staging.sql`, `sql/05_import_transform.sql`).
+  צריך `SET GLOBAL local_infile = 1;` (פעם אחת, כמשתמש root) ומסד ריק.
+- **עדכון הקובץ המוכן** אחרי בנייה מחדש: `npm run export-data`, ואז מעלים את הקובץ ל-Release חדש ב-GitHub
+  ומעדכנים את `DATA_URL`.
+
+## התקנה בלי Docker (למשל ב-VM של הקורס)
+
+צריך Node.js 18 ומעלה ו-MySQL 8 (8.0.18 ומעלה, בשביל `EXPLAIN ANALYZE`).
 
 1. יצירת המסד, הטבלאות, נתוני העזר וה-VIEWs:
    ```bash
@@ -20,31 +59,15 @@
    GRANT ALL ON sqldiet.* TO 'sqldiet'@'localhost';
    ```
 3. העתקת `.env.example` ל-`.env` ועדכון הסיסמה.
-4. התקנה והרצה:
+4. התקנה, טעינת הנתונים והרצה:
    ```bash
    npm install
+   npm run load-data
    npm start
    ```
    האתר עולה ב-http://localhost:3000
-5. טעינת נתוני המוצרים מ-USDA FoodData Central (קבצי ה-CSV של ה-Full Download):
-   ```sql
-   SET GLOBAL local_infile = 1;   -- פעם אחת, כמשתמש root
-   ```
-   ```bash
-   npm run import -- /path/to/FoodData_Central_csv_2026-10-29
-   ```
-   הסקריפט טוען את הקבצים לטבלאות זמניות, ומשם כל הניקוי וההמרה נעשים ב-SQL
-   (`sql/04_import_staging.sql`, `sql/05_import_transform.sql`). צריך להריץ אותו על מסד ריק.
-
-## הרצה עם Docker (לפיתוח)
-
-```bash
-cp .env.example .env        # לעדכן סיסמאות
-docker compose up -d --build
-```
-עולים MySQL 8.4 (עם `local_infile` פעיל) והאתר ב-http://localhost:3000.
-בהפעלה הראשונה נוצרים הטבלאות, נתוני העזר וה-VIEWs. ייבוא נתוני USDA רץ מהמחשב עצמו עם `npm run import`.
-איפוס מלא של המסד: `docker compose down -v`.
+5. מומלץ להגדיל את ה-buffer pool של MySQL ל-1GB לפחות (`innodb_buffer_pool_size = 1G` ב-`my.cnf`).
+   ברירת המחדל (128MB) קטנה מטבלאות המזון, ואז ההצעות לארוחה איטיות פי 4.
 
 ## מבנה הקוד
 
@@ -57,7 +80,7 @@ src/routes/               נקודות הקצה של ה-API
 src/middleware/           בדיקת התחברות וטיפול בשגיאות
 public/                   דפי HTML, עיצוב וקוד צד לקוח
 sql/                      סכמה, נתוני עזר, VIEWs וייבוא הנתונים
-scripts/                  סקריפט הייבוא מ-USDA
+scripts/                  ייבוא מ-USDA, טעינה ויצוא של קובץ הנתונים המוכן
 ```
 
 ## API
@@ -75,3 +98,6 @@ scripts/                  סקריפט הייבוא מ-USDA
 | GET | `/api/meals?date=` | יומן של יום אחד: הפריטים, קלוריות לכל ארוחה, וצריכה מול יעד לכל רכיב תזונתי |
 | POST | `/api/meals` | הוספת מוצר ליומן (`foodId`, `grams`, `mealType`, `date`) |
 | DELETE | `/api/meals/:logId` | הסרת פריט מהיומן |
+| GET | `/api/meals/suggestions?date=&meal=` | "מה לאכול?": הצעות לארוחה לפי מה שנשאר מהיעד, אחת מכל קטגוריה קודם |
+| PUT / DELETE | `/api/me/avoided-tags/:tag` | הפעלה או כיבוי של תגית שנמנעים ממנה |
+| POST / DELETE | `/api/me/dislikes` | הוספה או הסרה של מזון לא אהוב |
