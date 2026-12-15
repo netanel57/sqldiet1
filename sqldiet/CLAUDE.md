@@ -60,7 +60,7 @@ npm start                                # http://localhost:3000
 server.js                     Express app: JSON body, session, routes, static files, error handler
 src/config.js                 Reads .env
 src/db.js                     Connection pool, query(), withTransaction(work)
-src/repositories/             ALL SQL lives here. One file per area (user, lookup, later: food, meal...)
+src/repositories/             ALL SQL lives here. One file per area (user, lookup, food, meal)
 src/services/                 Business logic and input validation. Throws AppError(status, message, field)
 src/routes/                   Thin HTTP handlers: call a service, return JSON, pass errors to next()
 src/middleware/               requireAuth (session check), errorHandler (AppError -> JSON)
@@ -120,14 +120,15 @@ USDA nutrient ids used: 1008 Energy (kcal), 1003 Protein, 1004 Total fat, 1005 C
 - `ON DELETE CASCADE` on everything that belongs to a user, so deleting a user cleans up after them.
 - CHECK constraints on height, activity factor, weight and grams.
 
-## Data import (written, NOT yet tested against the real CSVs)
+## Data import (tested on the real CSVs, December 2026)
 
 Run: `npm run import -- /path/to/FoodData_Central_csv_2026-10-29` (needs `SET GLOBAL local_infile = 1;`
 and an empty `food` table). `scripts/import-usda.js` only reads CSV headers and runs `LOAD DATA`;
 all cleaning lives in `sql/04_import_staging.sql` (staging tables + tag keyword rules in `stg_tag_rule`)
 and `sql/05_import_transform.sql` (dedupe by barcode, macro consistency filter, categories with
 `suitable_meal`, brands, foods, nutrients, tags). `nutrient.csv` is not loaded: our 9 ids are in `02_lookups.sql`.
-After the first real run, check the row counts against the numbers below and spot-check tags and categories.
+First real run (about 4 minutes in Docker): 21,136 brands, 347 categories, 422,791 foods,
+~3.6M food_nutrient rows. The macro consistency filter drops about 30K of the 453K products with all four macros.
 
 Source: FoodData Central "Full Download" CSV (October 2026), folder `FoodData_Central_csv_2026-10-29`.
 Only 4 files are used: `food.csv`, `branded_food.csv`, `food_nutrient.csv` (1.8 GB), `nutrient.csv`.
@@ -150,7 +151,9 @@ the CSVs, because the final project must be installed on the course VM.
 
 Tag derivation: keyword table per tag (e.g. milk: MILK, CREAM, CHEESE, BUTTER, WHEY, CASEIN, YOGURT;
 meat: BEEF, CHICKEN, PORK, TURKEY, HAM, BACON, LAMB, SAUSAGE, GELATIN, LARD), matched on whole words
-with `REGEXP`, plus an exceptions list (COCONUT MILK, ALMOND MILK, OAT MILK, BUTTERNUT, BEEFSTEAK TOMATO).
+with `REGEXP` against the product **name + ingredients** (single-ingredient products like CHICKEN BREASTS
+often have no ingredient list), plus an exceptions list removed first as whole words (`\b(...)\b`, otherwise
+OAT MILK would eat the MILK in GOAT MILK) (COCONUT MILK, ALMOND MILK, OAT MILK, BUTTERNUT, BEEFSTEAK TOMATO).
 Ambiguous ingredients (plain STOCK, NATURAL FLAVORS) are not tagged. The app should show a note that
 people with allergies must always check the product label.
 
@@ -160,14 +163,15 @@ Done (stage 3 starting point):
 - Schema, lookups, views
 - Registration questionnaire (4 steps, single transaction), login/logout with sessions
 - Dashboard with daily target and how it was computed
+- USDA import, run and verified on the real data
+- Product search (FULLTEXT on `food.name`, filtered by avoided tags and disliked keywords), inside the meal dialog
+- Meal log: dialog per meal (add/remove), dashboard ring and meters from `mealRepository.getIntakeVsTarget`
+  (planned complex query 1). The browser sends its local date, so "today" follows the user's clock
 
 Next:
-1. USDA import into MySQL (written, run it on the real data and verify)
-2. Product search (FULLTEXT on `food.name`, filtered by avoided tags and disliked keywords) and a product page
-   showing all 9 nutrients vs daily limits
-3. Meal log: add/remove items, daily summary on the dashboard
-4. "What should I eat now?" suggestions based on what is left of today's target
-5. Healthier swap, weekly report (days over a nutrient limit), weight progress vs intake, brand comparison
+1. Product page showing all 9 nutrients vs daily limits
+2. "What should I eat now?" suggestions based on what is left of today's target
+3. Healthier swap, weekly report (days over a nutrient limit), weight progress vs intake, brand comparison
 
 ### Planned complex queries (map each one to a screen)
 

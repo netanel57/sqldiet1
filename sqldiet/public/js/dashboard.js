@@ -37,25 +37,31 @@ function meter(label, eaten, limit, unit, kind, i) {
     </div>`;
 }
 
-function renderToday(me, nutrients) {
-  // Meal logging is not built yet, so nothing has been eaten today
-  const eatenKcal = 0;
-  const eatenProtein = 0;
+// Today's ring and meters. All numbers come from SQL (intake vs target per nutrient).
+function renderToday(day) {
+  const byId = Object.fromEntries(day.nutrients.map((n) => [n.nutrient_id, n]));
+  const kcal = byId[1008];
+  const protein = byId[1003];
 
-  $('todayDate').textContent = new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'long' });
-  $('kcalLeft').textContent = fmt(Math.max(me.target_kcal - eatenKcal, 0));
-  const ratio = Math.min(eatenKcal / me.target_kcal, 1);
+  $('todayDate').textContent = new Date(`${day.date}T12:00`).toLocaleDateString('he-IL', { day: 'numeric', month: 'long' });
+  const left = kcal.target - kcal.eaten;
+  $('kcalLeft').textContent = fmt(Math.round(Math.abs(left)));
+  $('kcalLeftLabel').textContent = left >= 0 ? 'קלוריות נשארו' : 'קלוריות מעל היעד';
+  const ratio = Math.min(kcal.eaten / kcal.target, 1);
   $('ringFill').style.setProperty('--off', String(1 - ratio));
   $('ringFill').style.opacity = ratio > 0 ? 1 : 0;   // a 0% arc would still show its round cap
-  $('todayTitle').textContent = `${fmt(eatenKcal)} מתוך ${fmt(me.target_kcal)} קלוריות`;
+  $('todayTitle').textContent = `${fmt(Math.round(kcal.eaten))} מתוך ${fmt(kcal.target)} קלוריות`;
+  $('todayNote').textContent = day.items.length
+    ? `${fmt(day.items.length)} פריטים ביומן היום. הגבולות לפי ערכי FDA.`
+    : 'עוד לא תיעדת ארוחות היום. הגבולות לפי ערכי FDA.';
 
-  const limits = nutrients.filter((n) => n.limit_type !== 'none');
+  const limits = day.nutrients.filter((n) => n.limit_type !== 'none');
   $('meters').innerHTML = [
-    meter('חלבון', eatenProtein, me.target_protein_g, LABELS.unit.g, 'min', 0),
+    meter('חלבון', protein.eaten, protein.target, LABELS.unit.g, 'min', 0),
     '<div class="bento__meters-head">גבולות יומיים</div>',
     ...limits.map((n, i) => meter(
       `${LABELS.nutrient[n.nutrient_id] || n.name}${n.limit_type === 'min' ? ' (לפחות)' : ''}`,
-      0, n.daily_limit, LABELS.unit[n.unit] || n.unit, n.limit_type, i + 1,
+      n.eaten, n.target, LABELS.unit[n.unit] || n.unit, n.eaten > n.target && n.limit_type === 'max' ? 'over' : n.limit_type, i + 1,
     )),
   ].join('');
 }
@@ -145,19 +151,36 @@ function renderAvoid(me) {
   $('dislikes').hidden = me.dislikes.length === 0;
 }
 
-function renderSlots() {
-  $('slots').innerHTML = Object.values(LABELS.meal).map((name, i) => `
-    <li class="bento__slot"><span class="bento__slot-dot" style="--i:${i}"></span>${name}<span class="bento__slot-kcal">—</span></li>`).join('');
+// One row per meal. Clicking a row opens the meal dialog (js/meals.js).
+function renderSlots(day) {
+  const totals = Object.fromEntries(day.meals.map((m) => [m.meal_type, m]));
+  $('slots').innerHTML = Object.entries(LABELS.meal).map(([type, name], i) => {
+    const m = totals[type];
+    return `
+    <li><button type="button" class="bento__slot" data-meal="${type}"${m ? ' data-filled' : ''}>
+      <span class="bento__slot-dot" style="--i:${i}"></span>${name}
+      <span class="bento__slot-kcal">${m ? `${fmt(m.kcal)} קק"ל` : '+ הוספה'}</span>
+    </button></li>`;
+  }).join('');
+  const total = Math.round(day.nutrients.find((n) => n.nutrient_id === 1008).eaten);
+  $('mealTotal').textContent = total ? `${fmt(total)} קק"ל` : 'ריק';
+}
+
+let today = null;
+
+async function refreshDay() {
+  today = await api(`/api/meals?date=${localDate()}`);
+  renderToday(today);
+  renderSlots(today);
+  return today;
 }
 
 async function load() {
   let me;
   let goals;
-  let nutrients;
   try {
-    [me, goals, nutrients] = await Promise.all([
-      api('/api/me'), api('/api/lookups/goals'), api('/api/lookups/nutrients'),
-    ]);
+    [me, goals] = await Promise.all([api('/api/me'), api('/api/lookups/goals')]);
+    await refreshDay();
   } catch (err) {
     if (err.status === 401) { window.location.href = '/login'; return; }
     $('loading').textContent = err.message;
@@ -168,17 +191,21 @@ async function load() {
   $('dateLine').textContent = new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
   $('goalPill').textContent = `מטרה: ${LABELS.goal[me.goal_name]}`;
 
-  renderToday(me, nutrients);
   renderFormula(me);
   renderProtein(me, goals);
   renderWeight(me);
   renderActivity(me);
   renderAvoid(me);
-  renderSlots();
 
   $('loading').hidden = true;
   $('dash').hidden = false;
   Bento.mount($('bento'));
+
+  MealLog.init({ getDay: () => today, refresh: refreshDay });
+  $('slots').addEventListener('click', (e) => {
+    const slot = e.target.closest('[data-meal]');
+    if (slot) MealLog.open(slot.dataset.meal);
+  });
 }
 
 load();

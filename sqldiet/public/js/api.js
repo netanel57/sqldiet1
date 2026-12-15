@@ -34,3 +34,9 @@ const LABELS = {
 function fmt(n) {
   return Number(n).toLocaleString('he-IL');
 }
+
+// The browser's own date as YYYY-MM-DD (not UTC), so "today" matches the user's clock
+function localDate(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}

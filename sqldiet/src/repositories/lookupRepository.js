@@ -6,6 +6,11 @@ async function getGoals() {
   );
 }
 
+async function goalExists(goalId) {
+  const rows = await db.query('SELECT 1 FROM goal WHERE goal_id = ?', [goalId]);
+  return rows.length > 0;
+}
+
 async function getTags() {
   return db.query('SELECT tag_id, name FROM tag ORDER BY tag_id');
 }
@@ -25,4 +30,4 @@ async function getTagIdsByNames(names, conn = null) {
   return rows.map((r) => r.tag_id);
 }
 
-module.exports = { getGoals, getTags, getNutrients, getTagIdsByNames };
+module.exports = { getGoals, goalExists, getTags, getNutrients, getTagIdsByNames };

@@ -34,6 +34,7 @@ CREATE TABLE stg_food_nutrient (
 -- Keyword rules for deriving food_tag from the ingredients text.
 -- pattern:    words that put the tag on a product (matched on whole words, optional plural S)
 -- exceptions: phrases removed from the text before matching, so they do not cause a false tag
+--             (the transform wraps them in word boundaries)
 CREATE TABLE stg_tag_rule (
   tag_id      TINYINT UNSIGNED NOT NULL,
   pattern     VARCHAR(1000) NOT NULL,

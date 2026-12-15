@@ -56,7 +56,7 @@ function validateRegistration(input) {
   if (!(heightCm >= 120 && heightCm <= 230)) throw new AppError(400, 'הגובה צריך להיות בין 120 ל-230 ס"מ', 'heightCm');
   if (!(weightKg >= 35 && weightKg <= 250)) throw new AppError(400, 'המשקל צריך להיות בין 35 ל-250 ק"ג', 'weightKg');
   if (!ACTIVITY_LEVELS.some((a) => a.factor === activityFactor)) throw new AppError(400, 'יש לבחור רמת פעילות', 'activityFactor');
-  if (![1, 2, 3].includes(goalId)) throw new AppError(400, 'יש לבחור מטרה', 'goalId');
+  if (!Number.isInteger(goalId) || goalId <= 0) throw new AppError(400, 'יש לבחור מטרה', 'goalId');
   if (!(diet in DIET_TAGS)) throw new AppError(400, 'סגנון התזונה לא מוכר', 'diet');
   if (allergies.some((a) => !ALLERGY_TAGS.includes(a))) throw new AppError(400, 'אלרגיה לא מוכרת', 'allergies');
 
@@ -76,6 +76,11 @@ function validateRegistration(input) {
 // in a single transaction: either everything is saved or nothing is.
 async function register(input) {
   const data = validateRegistration(input);
+
+  // The goal must exist in the goal table (the form lists goals from there too)
+  if (!(await lookupRepo.goalExists(data.goalId))) {
+    throw new AppError(400, 'יש לבחור מטרה', 'goalId');
+  }
 
   if (await userRepo.findByEmail(data.email)) {
     throw new AppError(409, 'כבר קיים חשבון עם המייל הזה', 'email');

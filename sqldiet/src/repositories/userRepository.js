@@ -21,22 +21,23 @@ async function insertUser(conn, user) {
   return result.insertId;
 }
 
+// One multi-row INSERT instead of one query per row
 async function insertAvoidedTags(conn, userId, tagIds) {
-  for (const tagId of tagIds) {
-    await conn.execute(
-      'INSERT INTO user_avoided_tag (user_id, tag_id) VALUES (?, ?)',
-      [userId, tagId]
-    );
-  }
+  if (tagIds.length === 0) return;
+  const rows = tagIds.map(() => '(?, ?)').join(', ');
+  await conn.execute(
+    `INSERT INTO user_avoided_tag (user_id, tag_id) VALUES ${rows}`,
+    tagIds.flatMap((tagId) => [userId, tagId])
+  );
 }
 
 async function insertDislikedKeywords(conn, userId, keywords) {
-  for (const keyword of keywords) {
-    await conn.execute(
-      'INSERT INTO user_disliked_keyword (user_id, keyword) VALUES (?, ?)',
-      [userId, keyword]
-    );
-  }
+  if (keywords.length === 0) return;
+  const rows = keywords.map(() => '(?, ?)').join(', ');
+  await conn.execute(
+    `INSERT INTO user_disliked_keyword (user_id, keyword) VALUES ${rows}`,
+    keywords.flatMap((keyword) => [userId, keyword])
+  );
 }
 
 async function insertWeight(conn, userId, weightKg) {

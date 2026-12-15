@@ -102,18 +102,22 @@ SELECT k.fdc_id, k.nutrient_id, ROUND(k.amount, 3)
 FROM stg_food_nutrient_kept k
 JOIN food f ON f.food_id = k.fdc_id;
 
--- @step Tags derived from ingredients
--- Exception phrases are removed first (e.g. ALMOND MILK is not milk, but it still counts for nuts).
+-- @step Tags derived from the name and the ingredients
+-- The name counts too: single-ingredient products (e.g. CHICKEN BREASTS) often have no ingredient list.
+-- Exception phrases are removed first, as whole words (e.g. ALMOND MILK is not milk, but it still counts
+-- for nuts; GOAT MILK keeps its MILK because OAT MILK only matches at a word boundary).
 INSERT INTO food_tag (food_id, tag_id)
-SELECT f.food_id, r.tag_id
-FROM food f
+SELECT x.food_id, r.tag_id
+FROM (
+  SELECT food_id, UPPER(CONCAT_WS(' ', name, ingredients)) AS text
+  FROM food
+) AS x
 JOIN stg_tag_rule r
   ON REGEXP_LIKE(
        IF(r.exceptions IS NULL,
-          UPPER(f.ingredients),
-          REGEXP_REPLACE(UPPER(f.ingredients), r.exceptions, ' ')),
-       r.pattern)
-WHERE f.ingredients IS NOT NULL;
+          x.text,
+          REGEXP_REPLACE(x.text, CONCAT('\\b(', r.exceptions, ')\\b'), ' ')),
+       r.pattern);
 
 -- @step Drop staging tables
 DROP TABLE stg_food, stg_branded_food, stg_food_nutrient,
