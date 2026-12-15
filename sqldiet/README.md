@@ -92,6 +92,7 @@ scripts/                  ייבוא מ-USDA, טעינה ויצוא של קוב�
 | POST | `/api/auth/logout` | יציאה |
 | GET | `/api/me` | פרופיל ויעד יומי, מתוך ה-VIEW `user_daily_target` |
 | GET | `/api/lookups/goals` | רשימת המטרות מהטבלה `goal` |
+| GET | `/api/lookups/stats` | מספר המוצרים, הרכיבים והמטרות לדף הבית |
 | GET | `/api/lookups/tags` | רשימת התגיות (אלרגיות וסגנון תזונה) מהטבלה `tag` |
 | GET | `/api/lookups/nutrients` | 9 הרכיבים התזונתיים והגבול היומי של כל אחד |
 | GET | `/api/foods/search?q=` | חיפוש מוצרים (FULLTEXT), בלי מוצרים עם תגיות שהמשתמש נמנע מהן או מזונות שלא אהב |

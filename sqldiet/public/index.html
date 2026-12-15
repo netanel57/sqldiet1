@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/css/bento.css">
 </head>
 <body>
-  <div class="prism-bg" data-colors="#10b981,#34d399,#22c3e6,#0b5d7a" data-glow="1" data-scale="3.6" data-time-scale="0.4"></div>
+  <div class="slats-bg" data-color="#10b981" data-glint-color="#a7f3d0" data-background-color="transparent" data-preset="swell"></div>
   <div class="container">
     <header class="topbar">
       <a class="brand" href="/"><span class="brand-mark">S</span><span class="en">SQLdiet</span></a>
@@ -29,9 +29,9 @@
         <a class="btn btn-ghost" href="/login">יש לי כבר חשבון</a>
       </div>
       <div class="stats">
-        <div><b>466,727</b>מוצרי מזון</div>
-        <div><b>9</b>ערכים תזונתיים לכל מוצר</div>
-        <div><b>3</b>מטרות: חיטוב, מסה ושמירה</div>
+        <div><b id="statFoods">422,791</b>מוצרי מזון</div>
+        <div><b id="statNutrients">9</b>ערכים תזונתיים לכל מוצר</div>
+        <div><b id="statGoals">3</b>מטרות: חיטוב, מסה ושמירה</div>
       </div>
     </div>
       <div class="card preview" aria-hidden="true">
@@ -90,7 +90,16 @@
   </div>
 
   <script src="/js/bento.js"></script>
-  <script>Bento.mount(document.getElementById('bento'));</script>
-  <script src="/js/prism.js"></script>
+  <script src="/js/api.js"></script>
+  <script>
+    Bento.mount(document.getElementById('bento'));
+    // The numbers come from the database; the ones in the HTML are only shown until the answer arrives
+    api('/api/lookups/stats').then((s) => {
+      if (s.foods > 0) document.getElementById('statFoods').textContent = fmt(s.foods);
+      document.getElementById('statNutrients').textContent = fmt(s.nutrients);
+      document.getElementById('statGoals').textContent = fmt(s.goals);
+    }).catch(() => {});
+  </script>
+  <script src="/js/slats.js"></script>
 </body>
 </html>

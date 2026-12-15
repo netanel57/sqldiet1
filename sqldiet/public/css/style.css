@@ -324,18 +324,18 @@ input[type="date"] { color-scheme: dark; }
   .meal-result .meal-item__name { flex-basis: 100%; }
 }
 
-/* ---------- prism background (js/prism.js) ---------- */
-.prism-bg {
+/* ---------- micro slats background (js/slats.js) ---------- */
+.slats-bg {
   position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-  opacity: var(--prism-opacity, 1);
+  opacity: var(--slats-opacity, 1);
 }
-.prism-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-/* vignette: keeps the light away from the edges and the text readable */
-.prism-bg::after {
+.slats-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* vignette: keeps the sea away from the middle of the page and the text readable */
+.slats-bg::after {
   content: ''; position: absolute; inset: 0;
-  background: radial-gradient(ellipse 70% 65% at 50% 45%, transparent 0%, rgba(11, 18, 32, 0.55) 65%, var(--bg) 100%);
+  background: radial-gradient(ellipse 75% 60% at 50% 40%, rgba(11, 18, 32, 0.55) 0%, rgba(11, 18, 32, 0.25) 60%, transparent 100%);
 }
-@media (max-width: 560px) { .prism-bg { --prism-opacity: 0.6; } }
+@media (max-width: 560px) { .slats-bg { --slats-opacity: 0.55; } }
 
 /* ---------- bento sections ---------- */
 .landing-bento { padding: 24px 0 64px; }

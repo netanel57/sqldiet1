@@ -22,6 +22,16 @@ async function getNutrients() {
   );
 }
 
+// Numbers for the landing page, straight from the tables
+async function getStats() {
+  const rows = await db.query(
+    `SELECT (SELECT COUNT(*) FROM food)     AS foods,
+            (SELECT COUNT(*) FROM nutrient) AS nutrients,
+            (SELECT COUNT(*) FROM goal)     AS goals`
+  );
+  return rows[0];
+}
+
 async function getTagIdsByNames(names, conn = null) {
   if (names.length === 0) return [];
   const placeholders = names.map(() => '?').join(', ');
@@ -30,4 +40,4 @@ async function getTagIdsByNames(names, conn = null) {
   return rows.map((r) => r.tag_id);
 }
 
-module.exports = { getGoals, goalExists, getTags, getNutrients, getTagIdsByNames };
+module.exports = { getGoals, goalExists, getTags, getNutrients, getStats, getTagIdsByNames };

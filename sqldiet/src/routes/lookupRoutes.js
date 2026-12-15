@@ -28,4 +28,12 @@ router.get('/nutrients', async (req, res, next) => {
   }
 });
 
+router.get('/stats', async (req, res, next) => {
+  try {
+    res.json(await lookupRepo.getStats());
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;
