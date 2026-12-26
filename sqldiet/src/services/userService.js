@@ -3,6 +3,8 @@ const bcrypt = require('bcryptjs');
 const db = require('../db');
 const userRepo = require('../repositories/userRepository');
 const lookupRepo = require('../repositories/lookupRepository');
+const compareRepo = require('../repositories/compareRepository');
+const { validateDate } = require('./mealService');
 const { AppError } = require('./errors');
 
 const ACTIVITY_LEVELS = [
@@ -152,7 +154,27 @@ async function removeDislike(userId, value) {
   return userRepo.getDislikedKeywords(userId);
 }
 
+// "You vs people like you": body and nutrition next to real people from the CDC NHANES survey
+async function getComparison(userId) {
+  const [body, averages, onTarget] = await Promise.all([
+    compareRepo.getBodyComparison(userId),
+    compareRepo.getPeersAverage(userId),
+    compareRepo.getPeersOnTarget(userId),
+  ]);
+  return { body, averages, onTarget };
+}
+
+// Today's weigh-in. The daily target follows it, because the view uses the latest weight.
+async function addWeight(userId, input) {
+  const date = validateDate(input.date);
+  const weightKg = Number(input.weightKg);
+  if (!(weightKg >= 35 && weightKg <= 250)) throw new AppError(400, 'המשקל צריך להיות בין 35 ל-250 ק"ג', 'weightKg');
+  await userRepo.saveWeight(userId, date, weightKg);
+}
+
 module.exports = {
+  addWeight, getWeightProgress: userRepo.getWeightProgress,
+  getComparison,
   register, login, getDashboard, setAvoidedTag, addDislike, removeDislike,
   ACTIVITY_LEVELS, ALLERGY_TAGS, DIET_TAGS,
 };

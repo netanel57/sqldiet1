@@ -413,6 +413,28 @@
 .bento__meal-items small { flex: none; color: var(--mb-faint); font-variant-numeric: tabular-nums; }
 .bento__meal-items .more button { border: 0; background: none; padding: 0; color: rgb(var(--mb-accent-rgb)); font: inherit; cursor: pointer; }
 
+/* ---------- you vs people like you: body | targets | FDA limits ---------- */
+.cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.cmp__col { display: grid; gap: 12px; align-content: start; }
+.cmp__tile { display: grid; gap: 6px; padding: 12px 14px; align-content: start; }
+.cmp__label { color: var(--mb-faint); font-size: 11.5px; font-weight: 600; }
+.cmp__small { color: var(--mb-muted); font-size: 12.5px; }
+.cmp__small b { color: var(--mb-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* where you stand among them: the marker sits at your percentile */
+.cmp__track { position: relative; height: 6px; margin-top: 4px; border-radius: 3px; background: var(--mb-line); }
+.cmp__track i {
+  position: absolute;
+  top: -4px;
+  inset-inline-start: calc(var(--p) * 100%);
+  width: 3px;
+  height: 14px;
+  margin-inline-start: -1.5px;
+  border-radius: 2px;
+  background: rgb(var(--mb-accent-rgb));
+  box-shadow: 0 0 0 3px #0e182b;
+}
+@media (max-width: 900px) { .cmp { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- small calculation card ---------- */
 .bento__calc { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
 .bento__calc li { display: flex; align-items: baseline; gap: 6px; color: var(--mb-muted); }
@@ -466,6 +488,36 @@
   from { background: var(--mb-faint); transform: none; }
   to { background: var(--mb-accent-ink); transform: translateX(var(--mb-knob)); }
 }
+
+/* ---------- weight progress and brand comparison ---------- */
+.mini-form { display: flex; gap: 8px; }
+.mini-form input[type='number'] { padding: 8px 12px; }
+.mini-form .btn { padding: 8px 18px; }
+.mini-select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.weight-chart { color: var(--mb-muted); font-size: 13px; }
+.weight-chart b { color: var(--mb-ink); }
+.weight-chart svg { display: block; width: 100%; max-height: 84px; direction: ltr; }
+.weight-chart polyline { fill: none; stroke: rgb(var(--mb-accent-rgb)); stroke-width: 2; stroke-linejoin: round; }
+.weight-chart .dot { fill: rgb(var(--mb-accent-rgb)); }
+.weight-chart .hit { fill: transparent; }
+.weight-chart text { fill: var(--mb-faint); font-size: 11px; text-anchor: middle; }
+.weight-chart text.value { fill: var(--mb-ink); font-size: 13px; font-weight: 600; }
+#weightProgress > div { padding: 3px 0; }
+.mini-table { display: grid; margin-top: 4px; font-size: 13px; }
+.mini-table > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid var(--mb-line); color: var(--mb-muted); }
+.mini-table > div:first-child { border-top: 0; color: var(--mb-faint); font-size: 11.5px; }
+.mini-table b { color: var(--mb-ink); font-variant-numeric: tabular-nums; }
+#brands > div { grid-template-columns: 1fr auto; }
+#brands span:first-child { overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- responsive: 4 columns -> 2 -> 1 ---------- */
 @media (max-width: 900px) {

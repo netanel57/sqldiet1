@@ -47,6 +47,47 @@ async function insertWeight(conn, userId, weightKg) {
   );
 }
 
+// Today's weigh-in from the dashboard. A second weigh-in on the same day replaces the first.
+async function saveWeight(userId, logDate, weightKg) {
+  await db.query(
+    `INSERT INTO weight_log (user_id, log_date, weight_kg) VALUES (?, ?, ?) AS new_row
+     ON DUPLICATE KEY UPDATE weight_kg = new_row.weight_kg`,
+    [userId, logDate, weightKg]
+  );
+}
+
+// Weight progress: the last 5 weeks with a weigh-in, next to the calories eaten in those weeks.
+// weights -> average weight per week. eaten -> all the calories of the week / number of days logged.
+// week_start is the Sunday of the week. LAG takes the weight of the row before (the previous weigh-in week).
+async function getWeightProgress(userId) {
+  return db.query(
+    `WITH weights AS (
+       SELECT DATE_SUB(w.log_date, INTERVAL DAYOFWEEK(w.log_date) - 1 DAY) AS week_start,
+              AVG(w.weight_kg) AS weight_kg
+       FROM weight_log w
+       WHERE w.user_id = ?
+       GROUP BY week_start
+     ),
+     eaten AS (
+       SELECT DATE_SUB(ml.log_date, INTERVAL DAYOFWEEK(ml.log_date) - 1 DAY) AS week_start,
+              SUM(ml.grams * fn.amount_per_100g / 100) / COUNT(DISTINCT ml.log_date) AS avg_kcal
+       FROM meal_log ml
+       JOIN food_nutrient fn ON fn.food_id = ml.food_id AND fn.nutrient_id = 1008
+       WHERE ml.user_id = ?
+       GROUP BY week_start
+     )
+     SELECT w.week_start,
+            ROUND(w.weight_kg, 1)                                                    AS weight_kg,
+            ROUND(w.weight_kg - LAG(w.weight_kg) OVER (ORDER BY w.week_start), 1)    AS change_kg,
+            ROUND(e.avg_kcal)                                                        AS avg_kcal
+     FROM weights w
+     LEFT JOIN eaten e ON e.week_start = w.week_start
+     ORDER BY w.week_start DESC
+     LIMIT 5`,
+    [userId, userId]
+  );
+}
+
 // ---- single-row edits from the dashboard (one table each, no transaction needed) ----
 
 // INSERT IGNORE: turning on a tag that is already on is not an error
@@ -114,6 +155,7 @@ async function getDislikedKeywords(userId) {
 }
 
 module.exports = {
+  saveWeight, getWeightProgress,
   findByEmail,
   insertUser,
   insertAvoidedTags,

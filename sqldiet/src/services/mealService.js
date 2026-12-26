@@ -97,4 +97,4 @@ async function getSuggestions(userId, query) {
   return { budget: summary, items };
 }
 
-module.exports = { getDay, addItem, removeItem, getSuggestions, MEAL_TYPES };
+module.exports = { validateDate, getDay, addItem, removeItem, getSuggestions, MEAL_TYPES };

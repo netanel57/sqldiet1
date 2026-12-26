@@ -35,4 +35,46 @@ async function searchForUser(userId, booleanQuery, limit) {
   );
 }
 
-module.exports = { searchForUser };
+// The ready-to-eat categories with the most products, for the brand comparison list
+async function getBigCategories() {
+  return db.query(
+    `SELECT c.category_id, c.name, COUNT(*) AS products
+     FROM category c
+     JOIN food f ON f.category_id = c.category_id
+     WHERE c.suitable_meal <> 'other'
+     GROUP BY c.category_id, c.name
+     ORDER BY products DESC
+     LIMIT 15`
+  );
+}
+
+// Brand comparison in one category: the 5 brands with the most protein, out of the brands
+// above the category average. Brands with fewer than 10 products are left out,
+// so one unusual product cannot win.
+async function compareBrands(categoryId) {
+  return db.query(
+    `WITH product AS (
+       SELECT f.brand_id, prot.amount_per_100g AS protein
+       FROM food f
+       JOIN food_nutrient prot ON prot.food_id = f.food_id AND prot.nutrient_id = ${PROTEIN}
+       WHERE f.category_id = ?
+     ),
+     category_avg AS (
+       SELECT AVG(protein) AS protein FROM product
+     )
+     SELECT b.name AS brand,
+            COUNT(*)                 AS products,
+            ROUND(AVG(p.protein), 1) AS brand_protein,
+            ROUND(ca.protein, 1)     AS category_protein
+     FROM product p
+     JOIN brand b ON b.brand_id = p.brand_id
+     CROSS JOIN category_avg ca
+     GROUP BY b.brand_id, b.name, ca.protein
+     HAVING COUNT(*) >= 10 AND AVG(p.protein) > ca.protein
+     ORDER BY AVG(p.protein) DESC
+     LIMIT 5`,
+    [categoryId]
+  );
+}
+
+module.exports = { searchForUser, getBigCategories, compareBrands };
