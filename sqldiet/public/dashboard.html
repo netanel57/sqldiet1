@@ -118,6 +118,42 @@
             </div>
           </section>
         </div>
+
+        <div class="bento__cell" data-c="4" data-r="2">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>אתה מול אנשים כמוך</span><span class="pill muted" id="compareNote"></span></div>
+              <div class="cmp" id="compare"><p class="cmp__small">טוען את ההשוואה...</p></div>
+              <p class="bento__inputs">נתונים אמיתיים מסקר CDC NHANES 2021-2023, אנשים מאותו מין, עד 5 שנים מהגיל שלך. בתזונה גם BMI דומה.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="bento__cell" data-c="2" data-r="2">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>התקדמות במשקל</span></div>
+              <form class="mini-form" id="weightForm">
+                <input type="number" id="weightInput" min="35" max="250" step="0.1" required placeholder="המשקל היום" aria-label="המשקל היום בקילוגרמים">
+                <button class="btn btn-primary" type="submit">שמירה</button>
+              </form>
+              <div class="weight-chart" id="weightChart"></div>
+              <div class="mini-table" id="weightProgress"></div>
+              <p class="bento__inputs" id="weightNote">ממוצע שבועי, לצד הקלוריות שנרשמו ביום באותו שבוע.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="bento__cell" data-c="2" data-r="2">
+          <section class="bento__card">
+            <div class="bento__content">
+              <div class="bento__header"><span>השוואת מותגים</span><span class="pill muted" id="brandNote"></span></div>
+              <select class="ltr mini-select" id="brandCategory" aria-label="קטגוריה"></select>
+              <div class="mini-table" id="brands"></div>
+              <p class="bento__inputs">המותגים עם הכי הרבה חלבון ל-100 גרם, מתוך מותגים עם 10 מוצרים לפחות.</p>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   </div>

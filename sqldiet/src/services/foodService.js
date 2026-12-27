@@ -31,4 +31,12 @@ async function search(userId, text) {
   return foodRepo.searchForUser(userId, booleanQuery, RESULT_LIMIT);
 }
 
-module.exports = { search, toBooleanQuery };
+async function getBrandComparison(categoryInput) {
+  const categoryId = Number(categoryInput);
+  if (!Number.isInteger(categoryId) || categoryId <= 0) throw new AppError(400, 'יש לבחור קטגוריה', 'category');
+  return foodRepo.compareBrands(categoryId);
+}
+
+module.exports = {
+  search, toBooleanQuery, getBrandComparison, getBigCategories: foodRepo.getBigCategories,
+};

@@ -36,3 +36,31 @@ FROM (
   JOIN goal g                 ON g.goal_id  = u.goal_id
   JOIN user_current_weight cw ON cw.user_id = u.user_id
 ) AS b;
+
+-- What every survey person ate in their day, one row per person and nutrient.
+-- Same calculation as the user's intake: grams x amount per 100 g / 100, summed.
+CREATE OR REPLACE VIEW person_daily_intake AS
+SELECT pi.person_id,
+       sfn.nutrient_id,
+       ROUND(SUM(pi.grams * sfn.amount_per_100g / 100), 1) AS amount
+FROM person_intake pi
+JOIN survey_food_nutrient sfn ON sfn.food_code = pi.food_code
+GROUP BY pi.person_id, sfn.nutrient_id;
+
+-- The user's body data in one place: gender, age, weight and BMI
+CREATE OR REPLACE VIEW user_body AS
+SELECT u.user_id,
+       u.gender,
+       TIMESTAMPDIFF(YEAR, u.birth_date, CURDATE()) AS age,
+       cw.weight_kg,
+       cw.weight_kg / POW(u.height_cm / 100, 2)     AS bmi
+FROM app_user u
+JOIN user_current_weight cw ON cw.user_id = u.user_id;
+
+-- For every user, the survey people like them: same gender, age within 5 years, BMI within 3
+CREATE OR REPLACE VIEW similar_person AS
+SELECT me.user_id, p.person_id
+FROM user_body me
+JOIN person p ON p.gender = me.gender
+WHERE p.age BETWEEN me.age - 5 AND me.age + 5
+  AND p.bmi BETWEEN me.bmi - 3 AND me.bmi + 3;

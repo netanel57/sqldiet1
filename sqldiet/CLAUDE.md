@@ -53,7 +53,7 @@ mysql -u root -p < sql/02_lookups.sql    # goal, tag, nutrient reference rows
 mysql -u root -p < sql/03_views.sql      # user_current_weight, user_daily_target
 cp .env.example .env                     # then set DB credentials
 npm install
-npm run load-data                        # food tables from data/sqldiet-food-data.sql.gz (downloads DATA_URL if missing)
+npm run load-data                        # food + survey tables from data/*.sql.gz (downloads DATA_URL / SURVEY_DATA_URL if missing)
 npm start                                # http://localhost:3000
 ```
 
@@ -64,6 +64,8 @@ are never committed. The local Docker DB has real accounts: **never run `docker 
 `01_schema.sql` against it without asking**; change data in place instead.
 
 `01_schema.sql` drops existing tables. Never run it against a database with data you want to keep.
+A database from before the survey tables is upgraded in place with `sql/08_upgrade_survey.sql`, then `npm run load-data`.
+Its definitions repeat `01_schema.sql` and `03_views.sql`: change both together.
 
 ## Layout
 
@@ -78,8 +80,9 @@ src/middleware/               requireAuth (session check), errorHandler (AppErro
 public/                       HTML pages, css/style.css, js/ (api.js helper + one script per page)
 sql/                          Schema, lookup data, views, USDA import (04, 05). Future: query analysis
 scripts/import-usda.js        Loads the USDA CSVs into staging and runs the SQL transform
-scripts/load-data.js          Loads the ready dump into empty food tables (Docker runs it with --if-empty on start)
-scripts/export-data.sh        Writes the food tables to data/sqldiet-food-data.sql.gz
+scripts/check-nhanes.js       Compares person_daily_intake with the CDC's own daily totals (DR1TOT_L). Read-only
+scripts/load-data.js          Loads the ready food and survey dumps into empty tables (Docker runs it with --if-empty on start)
+scripts/export-data.sh        Writes the food and survey tables to data/sqldiet-food-data.sql.gz and data/sqldiet-survey-data.sql.gz
 ```
 
 ### Layering rules

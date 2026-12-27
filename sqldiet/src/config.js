@@ -13,6 +13,9 @@ const config = {
   // Ready-made food data (scripts/load-data.js). Used only when data/sqldiet-food-data.sql.gz is not there yet.
   dataUrl: process.env.DATA_URL
     || 'https://github.com/netanel57/sqldiet1/releases/download/data-2026-10-29/sqldiet-food-data.sql.gz',
+  // Same for the NHANES survey people behind "you vs people like you"
+  surveyDataUrl: process.env.SURVEY_DATA_URL
+    || 'https://github.com/netanel57/sqldiet1/releases/download/data-nhanes-2021-2023/sqldiet-survey-data.sql.gz',
 };
 
 module.exports = config;

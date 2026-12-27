@@ -6,7 +6,8 @@ CREATE DATABASE IF NOT EXISTS sqldiet
 USE sqldiet;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS meal_log, weight_log, user_disliked_keyword, user_avoided_tag,
+DROP TABLE IF EXISTS person_intake, person, survey_food_nutrient, survey_food,
+                     meal_log, weight_log, user_disliked_keyword, user_avoided_tag,
                      app_user, goal, food_tag, tag, food_nutrient, nutrient,
                      food, category, brand;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -154,4 +155,53 @@ CREATE TABLE meal_log (
   CONSTRAINT fk_ml_user FOREIGN KEY (user_id) REFERENCES app_user (user_id) ON DELETE CASCADE,
   CONSTRAINT fk_ml_food FOREIGN KEY (food_id) REFERENCES food (food_id),
   CONSTRAINT chk_ml_grams CHECK (grams > 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------
+-- Survey people (CDC NHANES 2021-2023), for "you vs people like you"
+-- Real people with age, gender, body measures and everything they ate in one day.
+-- They are not app users, so they get their own tables.
+-- Loaded by scripts/import-nhanes.js.
+-- ---------------------------------------------------------------
+
+-- The generic foods that NHANES people ate (USDA FNDDS, part of the same FoodData Central download)
+CREATE TABLE survey_food (
+  food_code    INT UNSIGNED NOT NULL,          -- FNDDS food code, the code NHANES uses
+  description  VARCHAR(255) NOT NULL,
+  PRIMARY KEY (food_code)
+) ENGINE = InnoDB;
+
+-- Our 9 nutrients per 100 g of every survey food (same idea as food_nutrient)
+CREATE TABLE survey_food_nutrient (
+  food_code        INT UNSIGNED NOT NULL,
+  nutrient_id      INT UNSIGNED NOT NULL,
+  amount_per_100g  DECIMAL(10,3) NOT NULL,
+  PRIMARY KEY (food_code, nutrient_id),
+  CONSTRAINT fk_sfn_food     FOREIGN KEY (food_code)   REFERENCES survey_food (food_code),
+  CONSTRAINT fk_sfn_nutrient FOREIGN KEY (nutrient_id) REFERENCES nutrient (nutrient_id)
+) ENGINE = InnoDB;
+
+-- One row per survey participant. Body measures are NULL where they were not taken.
+CREATE TABLE person (
+  person_id  INT UNSIGNED NOT NULL,            -- NHANES SEQN
+  gender     ENUM('male', 'female') NOT NULL,
+  age        TINYINT UNSIGNED NOT NULL,        -- 80 means 80 or older
+  weight_kg  DECIMAL(5,1) NULL,
+  height_cm  DECIMAL(5,1) NULL,
+  bmi        DECIMAL(4,1) NULL,
+  PRIMARY KEY (person_id),
+  KEY idx_person_gender_age (gender, age)      -- "people like you" filters on these
+) ENGINE = InnoDB;
+
+-- Everything a person ate on the survey day, one row per food (like meal_log for app users)
+CREATE TABLE person_intake (
+  person_id  INT UNSIGNED NOT NULL,
+  line_no    SMALLINT UNSIGNED NOT NULL,       -- the item's number in that person's day
+  food_code  INT UNSIGNED NOT NULL,
+  grams      DECIMAL(7,1) NOT NULL,
+  PRIMARY KEY (person_id, line_no),
+  KEY idx_pi_food (food_code),
+  CONSTRAINT fk_pi_person FOREIGN KEY (person_id) REFERENCES person (person_id) ON DELETE CASCADE,
+  CONSTRAINT fk_pi_food   FOREIGN KEY (food_code) REFERENCES survey_food (food_code),
+  CONSTRAINT chk_pi_grams CHECK (grams > 0)
 ) ENGINE = InnoDB;

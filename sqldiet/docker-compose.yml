@@ -1,7 +1,8 @@
 # Local development: MySQL 8 + the app.
 #   docker compose up -d --build
 # On first start the db container runs 01_schema, 02_lookups and 03_views,
-# and the app container loads the food data (data/sqldiet-food-data.sql.gz, downloaded from DATA_URL if missing).
+# and the app container loads the ready-made data (data/sqldiet-food-data.sql.gz and data/sqldiet-survey-data.sql.gz,
+# downloaded from DATA_URL and SURVEY_DATA_URL if missing).
 # Full rebuild from the USDA CSVs instead, from the host:
 #   npm run import -- /path/to/FoodData_Central_csv_folder
 # Credentials come from .env (copy .env.example).
@@ -41,7 +42,7 @@ services:
     ports:
       - "${PORT:-3000}:3000"
     volumes:
-      - ./data:/app/data   # the food data file is downloaded here once and reused
+      - ./data:/app/data   # the data files are downloaded here once and reused
 
 volumes:
   db_data:
