@@ -16,8 +16,9 @@ docker compose up -d --build
 
 בהפעלה הראשונה:
 1. MySQL 8.4 יוצר את הטבלאות, נתוני העזר וה-VIEWs.
-2. האפליקציה רואה שטבלת `food` ריקה, מורידה את קובץ הנתונים המוכן (47MB, מ-`DATA_URL` ב-`.env`)
-   לתיקייה `data/` וטוענת אותו. זה לוקח כחצי דקה. אפשר לעקוב עם `docker compose logs -f app`.
+2. האפליקציה רואה שהטבלאות ריקות, מורידה לתיקייה `data/` את שני קובצי הנתונים המוכנים וטוענת אותם:
+   המוצרים (47MB, מ-`DATA_URL`) ואנשי הסקר (מ-`SURVEY_DATA_URL`). המוצרים לוקחים כחצי דקה.
+   אפשר לעקוב עם `docker compose logs -f app`.
 3. בהפעלות הבאות הנתונים כבר שם, והאתר עולה מיד.
 
 איפוס מלא של המסד (מוחק גם את המשתמשים): `docker compose down -v`.
@@ -36,12 +37,30 @@ docker compose up -d --build
 - **קובץ מוכן:** `data/sqldiet-food-data.sql.gz` מכיל רק את טבלאות המזון (`brand`, `category`, `food`,
   `food_nutrient`, `food_tag`) אחרי הניקוי. אם הקובץ לא קיים, `load-data` מוריד אותו מ-`DATA_URL`.
   במחשב בלי אינטרנט (למשל ה-VM של הקורס) מעתיקים את הקובץ ידנית ומריצים
-  `npm run load-data -- path/to/sqldiet-food-data.sql.gz`. הטעינה רצה בטרנזקציה אחת: אם היא נעצרת באמצע, הטבלאות נשארות ריקות.
+  `npm run load-data -- path/to/sqldiet-food-data.sql.gz`, ואותו דבר עם `sqldiet-survey-data.sql.gz`. הטעינה רצה בטרנזקציה אחת: אם היא נעצרת באמצע, הטבלאות נשארות ריקות.
 - **בנייה מחדש:** מורידים את ה-Full Download (CSV) מהקישור למעלה ומחלצים. הסקריפט טוען 4 קבצים לטבלאות זמניות,
   ומשם כל הניקוי וההמרה נעשים ב-SQL (`sql/04_import_staging.sql`, `sql/05_import_transform.sql`).
   צריך `SET GLOBAL local_infile = 1;` (פעם אחת, כמשתמש root) ומסד ריק.
-- **עדכון הקובץ המוכן** אחרי בנייה מחדש: `npm run export-data`, ואז מעלים את הקובץ ל-Release חדש ב-GitHub
+- **עדכון הקובץ המוכן** אחרי בנייה מחדש: `npm run export-data -- food`, ואז מעלים את הקובץ ל-Release חדש ב-GitHub
   ומעדכנים את `DATA_URL`.
+
+### אנשי הסקר ("אתה מול אנשים כמוך")
+
+הנתונים מגיעים מסקר [NHANES 2021-2023](https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx?Cycle=2021-2023) של ה-CDC:
+גיל, מין, מידות גוף וכל מה שכל אדם אכל ביום אחד. ההתקנה הרגילה טוענת אותם מהקובץ המוכן
+`data/sqldiet-survey-data.sql.gz`, יחד עם המוצרים ובאותה פקודה (`npm run load-data`).
+
+**יצירת הקובץ המוכן** (פעם אחת, אצל מי שיש לו את הנתונים המקוריים):
+
+1. אם הסקר עוד לא במסד: מורידים מה-CDC את `DEMO_L.xpt`, `BMX_L.xpt` ו-`DR1IFF_L.xpt` לתיקייה אחת, ומריצים
+   (צריך Python עם `pandas`, ו-`local_infile` פעיל ב-MySQL):
+   ```bash
+   python scripts/nhanes_to_csv.py <תיקיית ה-xpt> <תיקיית ה-CSV של USDA> <תיקיית פלט>
+   npm run import-nhanes -- <תיקיית הפלט>
+   ```
+2. ייצוא: `npm run export-data -- survey`
+3. מעלים את `data/sqldiet-survey-data.sql.gz` ל-Release חדש ב-GitHub עם התג `data-nhanes-2021-2023`.
+   בתג אחר צריך לעדכן את `SURVEY_DATA_URL` ב-`.env.example` וב-`src/config.js`.
 
 ## התקנה בלי Docker (למשל ב-VM של הקורס)
 
