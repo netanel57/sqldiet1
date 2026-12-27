@@ -1,14 +1,16 @@
 # Turns the NHANES 2021-2023 files (SAS .xpt) and the FNDDS part of the USDA download into 4 small CSV files
 # that scripts/import-nhanes.js loads into MySQL.
+# A fifth file, survey_total.csv, is only for scripts/check-nhanes.js. It needs DR1TOT_L.xpt and is skipped without it.
 #
 # Usage:
-#   python scripts/nhanes_to_csv.py <folder with DEMO_L.xpt, BMX_L.xpt, DR1IFF_L.xpt> <FoodData_Central_csv folder> <output folder>
+#   python scripts/nhanes_to_csv.py <folder with DEMO_L.xpt, BMX_L.xpt, DR1IFF_L.xpt, DR1TOT_L.xpt> <FoodData_Central_csv folder> <output folder>
 #
 # Output:
 #   person.csv                person_id, gender, age, weight_kg, height_cm, bmi       (one row per survey participant)
 #   person_intake.csv         person_id, line_no, food_code, grams                     (everything they ate on day 1)
 #   survey_food.csv           food_code, description                                   (the FNDDS foods)
 #   survey_food_nutrient.csv  food_code, nutrient_id, amount_per_100g                  (only our 9 nutrients)
+#   survey_total.csv          person_id, nutrient_id, amount                           (the day's totals as the CDC computed them)
 import csv
 import os
 import sys
@@ -17,6 +19,12 @@ import pandas as pd
 
 # Our 9 nutrients (the same ids as the nutrient table)
 NUTRIENTS = {'1008', '1003', '1004', '1005', '2000', '1093', '1079', '1258', '1253'}
+
+# Which DR1TOT_L column holds the day's total of each nutrient
+TOTAL_COLUMNS = {
+    'DR1TKCAL': 1008, 'DR1TPROT': 1003, 'DR1TTFAT': 1004, 'DR1TCARB': 1005, 'DR1TSUGR': 2000,
+    'DR1TSODI': 1093, 'DR1TFIBE': 1079, 'DR1TSFAT': 1258, 'DR1TCHOL': 1253,
+}
 
 
 def read_xpt(folder, name):
@@ -59,6 +67,21 @@ def intake(xpt_dir, out_dir):
     write_csv(d, out_dir, 'person_intake.csv')
 
 
+def survey_totals(xpt_dir, out_dir):
+    if not os.path.exists(os.path.join(xpt_dir, 'DR1TOT_L.xpt')):
+        print('survey_total.csv: skipped, there is no DR1TOT_L.xpt (needed only for npm run check-nhanes)')
+        return
+    t = read_xpt(xpt_dir, 'DR1TOT_L')
+    t = t[t['DR1DRSTZ'] == 1]    # the same people as in person_intake.csv
+    t = t[['SEQN', *TOTAL_COLUMNS]].rename(columns=TOTAL_COLUMNS)
+    t = t.melt(id_vars='SEQN', var_name='nutrient_id', value_name='amount').dropna(subset=['amount'])
+    write_csv(pd.DataFrame({
+        'person_id': t['SEQN'].astype(int),
+        'nutrient_id': t['nutrient_id'].astype(int),
+        'amount': t['amount'].round(3),
+    }), out_dir, 'survey_total.csv')
+
+
 def survey_foods(fdc_dir, out_dir):
     # survey_fndds_food.csv links the USDA id (fdc_id) to the FNDDS food code that NHANES uses
     code_of = {}
@@ -99,3 +122,4 @@ if __name__ == '__main__':
     people(xpt_dir, out_dir)
     intake(xpt_dir, out_dir)
     survey_foods(fdc_dir, out_dir)
+    survey_totals(xpt_dir, out_dir)

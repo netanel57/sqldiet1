@@ -58,8 +58,13 @@ docker compose up -d --build
    python scripts/nhanes_to_csv.py <תיקיית ה-xpt> <תיקיית ה-CSV של USDA> <תיקיית פלט>
    npm run import-nhanes -- <תיקיית הפלט>
    ```
-2. ייצוא: `npm run export-data -- survey`
-3. מעלים את `data/sqldiet-survey-data.sql.gz` ל-Release חדש ב-GitHub עם התג `data-nhanes-2021-2023`.
+2. בדיקת החישוב מול ה-CDC: מוסיפים את `DR1TOT_L.xpt` לתיקיית ה-xpt לפני הרצת `nhanes_to_csv.py`, ואז
+   ```bash
+   npm run check-nhanes -- <תיקיית הפלט>
+   ```
+   הבדיקה משווה לכל אדם את הסכום היומי שלנו לסכום שפרסם ה-CDC, ומדפיסה כמה מתאימים ומי לא. היא לא משנה כלום במסד.
+3. ייצוא: `npm run export-data -- survey`
+4. מעלים את `data/sqldiet-survey-data.sql.gz` ל-Release חדש ב-GitHub עם התג `data-nhanes-2021-2023`.
    בתג אחר צריך לעדכן את `SURVEY_DATA_URL` ב-`.env.example` וב-`src/config.js`.
 
 ## שדרוג מסד קיים

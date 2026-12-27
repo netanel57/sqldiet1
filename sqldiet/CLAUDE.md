@@ -80,6 +80,7 @@ src/middleware/               requireAuth (session check), errorHandler (AppErro
 public/                       HTML pages, css/style.css, js/ (api.js helper + one script per page)
 sql/                          Schema, lookup data, views, USDA import (04, 05). Future: query analysis
 scripts/import-usda.js        Loads the USDA CSVs into staging and runs the SQL transform
+scripts/check-nhanes.js       Compares person_daily_intake with the CDC's own daily totals (DR1TOT_L). Read-only
 scripts/load-data.js          Loads the ready food and survey dumps into empty tables (Docker runs it with --if-empty on start)
 scripts/export-data.sh        Writes the food and survey tables to data/sqldiet-food-data.sql.gz and data/sqldiet-survey-data.sql.gz
 ```
