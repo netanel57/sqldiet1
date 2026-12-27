@@ -62,6 +62,24 @@ docker compose up -d --build
 3. מעלים את `data/sqldiet-survey-data.sql.gz` ל-Release חדש ב-GitHub עם התג `data-nhanes-2021-2023`.
    בתג אחר צריך לעדכן את `SURVEY_DATA_URL` ב-`.env.example` וב-`src/config.js`.
 
+## שדרוג מסד קיים
+
+מסד שנוצר לפני שנוספו טבלאות הסקר לא מקבל אותן לבד. הקובץ `sql/08_upgrade_survey.sql` מוסיף רק את
+הטבלאות וה-VIEWs החדשים, ולא נוגע במשתמשים, ביומן או במוצרים. **לא להריץ את `01_schema.sql` על מסד קיים, כי הוא מוחק הכול.**
+
+עם Docker:
+```bash
+docker compose up -d --build
+docker compose exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < sql/08_upgrade_survey.sql
+docker compose exec app node scripts/load-data.js
+```
+בלי Docker:
+```bash
+mysql -u root -p < sql/08_upgrade_survey.sql
+npm run load-data
+```
+`load-data` מדלג על המוצרים שכבר במסד וטוען רק את אנשי הסקר.
+
 ## התקנה בלי Docker (למשל ב-VM של הקורס)
 
 צריך Node.js 18 ומעלה ו-MySQL 8 (8.0.18 ומעלה, בשביל `EXPLAIN ANALYZE`).

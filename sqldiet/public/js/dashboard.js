@@ -291,6 +291,16 @@ function renderCompare(cmp, me) {
     </div>`;
 }
 
+// Loaded apart from the rest of the page: if the survey data is missing, only this card shows it
+async function loadCompare(me) {
+  try {
+    renderCompare(await api('/api/me/compare'), me);
+  } catch {
+    $('compare').innerHTML = '<p class="cmp__small">ההשוואה לא זמינה כרגע. שאר הנתונים שלך מעודכנים.</p>';
+    $('compareNote').textContent = '';
+  }
+}
+
 // A line of the weekly weights, oldest week on the left, with one sentence that sums it up
 function renderWeightChart(weeks) {
   if (weeks.length < 2) {
@@ -395,11 +405,10 @@ async function refreshDay() {
 async function load() {
   let me;
   let goals;
-  let compare;
   let weeks;
   try {
-    [me, goals, compare, weeks] = await Promise.all([
-      api('/api/me'), api('/api/lookups/goals'), api('/api/me/compare'), api('/api/me/weight'),
+    [me, goals, weeks] = await Promise.all([
+      api('/api/me'), api('/api/lookups/goals'), api('/api/me/weight'),
     ]);
     await refreshDay();
   } catch (err) {
@@ -417,7 +426,6 @@ async function load() {
   renderWeight(me);
   renderActivity(me);
   renderAvoid(me);
-  renderCompare(compare, me);
   renderWeightProgress(weeks);
 
   $('loading').hidden = true;
@@ -426,6 +434,7 @@ async function load() {
 
   bindAvoid(me);
   bindWeight();
+  loadCompare(me);
   loadBrands();
   MealLog.init({ getDay: () => today, refresh: refreshDay });
   $('meals').addEventListener('click', (e) => {

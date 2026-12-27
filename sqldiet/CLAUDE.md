@@ -64,6 +64,8 @@ are never committed. The local Docker DB has real accounts: **never run `docker 
 `01_schema.sql` against it without asking**; change data in place instead.
 
 `01_schema.sql` drops existing tables. Never run it against a database with data you want to keep.
+A database from before the survey tables is upgraded in place with `sql/08_upgrade_survey.sql`, then `npm run load-data`.
+Its definitions repeat `01_schema.sql` and `03_views.sql`: change both together.
 
 ## Layout
 
